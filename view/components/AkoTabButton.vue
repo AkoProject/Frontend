@@ -1,19 +1,17 @@
 <template>
     <div class="TabButton" :class="{Selected: isSelected}">
         <span>{{ name }}</span>
-        <el-icon v-if="closeable" class="close" @click="e => onClose(e)">
-            <Close/>
-        </el-icon>
+        <AkoCustomComponentIcon v-if="closeable" name="Close" class="close" @click="e => onClose(e)"/>
     </div>
 </template>
 
-<script setup>
-import {Close} from "@element-plus/icons-vue";
+<script setup lang="ts">
+import {AkoCustomComponentIcon} from "../../src/ui/components.ts";
 
 const {name, isSelected, closeable} = defineProps(['name', 'isSelected', 'closeable'])
 const emits = defineEmits(['close'])
 
-function onClose(e) {
+function onClose(e: MouseEvent) {
     e.stopPropagation()
     emits('close')
 }

@@ -1,45 +1,48 @@
 <template>
     <div class="hFull" style="overflow:hidden;">
-        <panel class="searchPanel">
-            <component
-                :is="ako.findComponent(props.searchNode)"
-                v-bind="subNodeProps"
-                v-model="searchData"
-                v-model:single="singleSelect"
-                v-model:multi="multiSelect"
-            />
-        </panel>
-        <h20/>
-        <panel style="height: calc(100% - 170px)">
-            <component
-                :is="ako.findComponent(props.tableNode)"
-                v-bind="subNodeProps"
-                v-model="orderData"
-                :page="page"
-                v-model:single="singleSelect"
-                v-model:multi="multiSelect"
-                style="height: calc(100% - 50px);"
-            />
-            <el-pagination
-                class="pd-t5"
-                style="float: right"
-                v-model:current-page="pid"
-                v-model:page-size="size"
-                layout="total, sizes, prev, pager, next"
-                :total="entityNum"
-                :page-sizes="[10, 20, 50, 100]"
-            />
-        </panel>
+        <ako-ui-host>
+            <panel class="searchPanel">
+                <component
+                    :is="ako.findComponent(props.searchNode)"
+                    v-bind="subNodeProps"
+                    v-model="searchData"
+                    v-model:single="singleSelect"
+                    v-model:multi="multiSelect"
+                />
+            </panel>
+            <h20/>
+            <panel style="height: calc(100% - 170px)">
+                <component
+                    :is="ako.findComponent(props.tableNode)"
+                    v-bind="subNodeProps"
+                    v-model="orderData"
+                    :page="page"
+                    v-model:single="singleSelect"
+                    v-model:multi="multiSelect"
+                    style="height: calc(100% - 50px);"
+                />
+                <AkoCustomComponentPagination
+                    class="pd-t5"
+                    style="float: right"
+                    v-model:current-page="pid"
+                    v-model:page-size="size"
+                    layout="total, sizes, prev, pager, next"
+                    :total="entityNum"
+                    :page-sizes="[10, 20, 50, 100]"
+                />
+            </panel>
+        </ako-ui-host>
     </div>
 </template>
 
 <script setup lang="ts">
+import {AkoCustomComponentPagination} from "../../src/ui/components.ts";
+import AkoUiHost from "../components/AkoUiHost.vue";
 import H20 from "../components/h20.vue";
 import {DbModel} from "../../src/type/DbModel.ts";
 import {computed, createVNode, inject, onMounted, ref, watch} from "vue";
 import Panel from "../components/Panel.vue";
 import {AkoApiSymbol, AkoSymbol} from "../../src/ako.ts";
-import {dialog} from "../../src/fun/dialog.ts";
 import {EditModel} from "../../src/type/model/edit/EditModel.ts";
 import {ModelPage} from "../../src/type/resp/ModelPage.ts";
 
@@ -83,10 +86,9 @@ function openEditPanel(
     data: {},
     options: { width?: string, title?: string, model?: EditModel, save?: (data: any) => Promise<void> } = {}
 ) {
-    console.log(data)
     const model = options.model ?? props.model
-    dialog({
-        title: options.title ?? data['id'] ? '编辑' : '新增',
+    ako.dialog({
+        title: options.title ?? (data['id'] != null ? '编辑' : '新增'),
         style: {'width': options.width ?? '640px'},
         content: ako.createEditView(model, data, options.save ?? save, page.value)
     })

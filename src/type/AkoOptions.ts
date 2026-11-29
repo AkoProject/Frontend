@@ -1,6 +1,7 @@
 import {MenuItem} from "./MenuItem.ts";
 import {Component, createVNode, VNode} from "vue";
-import {Menu} from "@element-plus/icons-vue";
+import {AkoCustomComponentIcon} from "../ui/components.ts";
+import type {AkoUiAdapter} from "../ui/adapter.ts";
 import {MenuGroup} from "./MenuGroup.ts";
 import {AkoApi, DefaultAkoApi} from "../api/api.ts";
 import {Ako} from "../ako.ts";
@@ -11,6 +12,7 @@ import {TypeProvider} from "./value/TypeProvider.ts";
 
 
 export interface AkoOptions {
+    ui?: AkoUiAdapter
     api?: (ako: Ako) => AkoApi
     registerElementIcon?: boolean
     baseUrl?: string
@@ -33,7 +35,7 @@ export const defaultOptions: AkoOptions = {
         id: "dashboard",
         name: "仪表盘",
         closeable: false,
-        icon: createVNode(Menu),
+        icon: createVNode(AkoCustomComponentIcon, {name: "Menu"}),
         page: createVNode("div", {class: "hFull bg-white br4"}),
         index: 0
     },
@@ -47,7 +49,7 @@ export const defaultOptions: AkoOptions = {
 export function margeOptions(options?: AkoOptions): AkoOptions {
     if (!options) return defaultOptions
     Object.keys(defaultOptions).forEach(key => {
-        if (!options[key]) options[key] = defaultOptions[key]
+        if (options[key] === undefined) options[key] = defaultOptions[key]
     })
     return options
 }

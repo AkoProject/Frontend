@@ -1,7 +1,6 @@
 import {ButtonEntry} from "../type/model/button/ButtonEntry.ts";
-import {ElMessage} from "element-plus";
+import type {AkoMessage} from "../ui/adapter.ts";
 import axios from "axios";
-import {dialog} from "./dialog.ts";
 import {AkoOptions} from "../type/AkoOptions.ts";
 import {Ako} from "../ako.ts";
 import {BaseModel} from "../type/model/base/BaseModel.ts";
@@ -20,7 +19,7 @@ interface UrlParam {
     data?: any
 }
 
-function buttonUrl(url: string) {
+function buttonUrl(url: string, messageService: AkoMessage) {
     const paramMap: UrlParam[] = []
     let paramBuilder = ''
     let ks = false
@@ -29,7 +28,7 @@ function buttonUrl(url: string) {
     let body = false
 
     function error(message: string) {
-        ElMessage.error(message)
+        messageService.error(message)
         throw new Error(message)
     }
 
@@ -135,17 +134,17 @@ export function toProButton(
 ): ProButton {
     let execute
     if (button.url) {
-        const params = buttonUrl(button.url)
+        const params = buttonUrl(button.url, ako.ui.message)
         const mustSingle = params.some(it => it.type == 'single')
         const mustMulti = params.some(it => it.type == 'multi')
 
         execute = async (single: any | undefined, multi: any[] | undefined) => {
             if (mustMulti && !multi?.length) {
-                ElMessage.error('请至少勾选一条记录！')
+                ako.ui.message.error('请至少勾选一条记录！')
                 return
             }
             if (mustSingle && !single) {
-                ElMessage.error('请单选选中一条记录！')
+                ako.ui.message.error('请单选选中一条记录！')
                 return
             }
 
@@ -160,9 +159,9 @@ export function toProButton(
 
             const data = (await result).data
             const code = data?.code ?? 0
-            const message = data?.message ?? code == 0 ? '操作成功！' : '操作失败！'
-            if (code == 0) ElMessage.success(message)
-            else ElMessage.error(message)
+            const message = data?.message ?? (code == 0 ? '操作成功！' : '操作失败！')
+            if (code == 0) ako.ui.message.success(message)
+            else ako.ui.message.error(message)
         }
     }
     if (button.edit) {
@@ -174,14 +173,14 @@ export function toProButton(
     if (button.dialog) {
         execute = async (single: any | undefined, multi: any[] | undefined) => {
             if (button.dialog?.needSingle && !single) {
-                ElMessage.error('请单选选中一条记录！')
+                ako.ui.message.error('请单选选中一条记录！')
                 return
             }
             if (button.dialog?.needMulti && (!multi || multi.length == 0)) {
-                ElMessage.error('请至少勾选一条记录！')
+                ako.ui.message.error('请至少勾选一条记录！')
                 return
             }
-            dialog({
+            ako.dialog({
                 title: button.dialog.title,
                 style: button.dialog.style,
                 showClose: button.dialog.close ?? false,
@@ -202,20 +201,20 @@ export function toProButton(
             search: search,
             edit: edit,
             api: ako.api,
-            dialog: dialog,
+            dialog: options => ako.dialog(options),
         })
     }
     if (button.panel) {
         const panel = button.panel
         const dataFun = panel.data ? eval("(it) => " + panel.data) : (it: any) => it
-        const params = buttonUrl(panel.url)
+        const params = panel.url ? buttonUrl(panel.url, ako.ui.message) : []
         const mustSingle = params.some(it => it.type == 'single')
 
         let save: (data: any, single?: any) => Promise<void>
         if (panel.id == "" && panel.url == undefined) {
             const errorMsg = `请配置按钮 ${button.name} 的 panel.url 或 panel.id！`
-            save = async () => alert(errorMsg)
-            alert(errorMsg)
+            save = async () => ako.ui.message.error(errorMsg)
+            ako.ui.message.error(errorMsg)
         } else {
             if (panel.url != undefined) {
                 const method = panel.method ?? 'post'
@@ -224,9 +223,9 @@ export function toProButton(
                     const result = axios.request({url: url, method: method, data: data})
                     const resData = (await result).data
                     const code = resData?.code ?? 0
-                    const message = resData?.message ?? code == 0 ? '操作成功！' : '操作失败！'
-                    if (code == 0) ElMessage.success(message)
-                    else ElMessage.error(message)
+                    const message = resData?.message ?? (code == 0 ? '操作成功！' : '操作失败！')
+                    if (code == 0) ako.ui.message.success(message)
+                    else ako.ui.message.error(message)
                 }
             } else save = ako.createSaveFun(button.panel)
         }
@@ -234,7 +233,7 @@ export function toProButton(
 
         execute = async (single: any | undefined, multi: any[] | undefined) => {
             if (mustSingle && !single) {
-                ElMessage.error('请单选选中一条记录！')
+                ako.ui.message.error('请单选选中一条记录！')
                 return
             }
 

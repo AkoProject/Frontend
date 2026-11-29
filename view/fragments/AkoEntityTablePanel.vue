@@ -1,5 +1,5 @@
 <template>
-    <el-table
+    <AkoCustomComponentTable
         :data="tableData"
         stripe
         highlight-current-row
@@ -8,8 +8,8 @@
         @selectionChange="(e) => multiSelect = e"
         @sort-change="handleSortChange"
     >
-        <el-table-column type="selection" width="55"/>
-        <el-table-column
+        <AkoCustomComponentTableColumn type="selection" width="55"/>
+        <AkoCustomComponentTableColumn
             v-for="field in fields"
             :key="field.id"
             :prop="field.id"
@@ -28,14 +28,14 @@
                     :data="scope.row[field.id]"
                 />
             </template>
-        </el-table-column>
+        </AkoCustomComponentTableColumn>
 
-        <el-table-column v-if="prop.viewMode === 'search'" fixed="right" label="操作" min-width="50">
+        <AkoCustomComponentTableColumn v-if="prop.viewMode === 'search'" fixed="right" label="操作" min-width="50">
             <template #default="scope">
-                <el-button link type="primary" size="small" @click="prop.selectFun(scope.row)">选择</el-button>
+                <AkoCustomComponentButton link type="primary" size="small" @click="prop.selectFun(scope.row)">选择</AkoCustomComponentButton>
             </template>
-        </el-table-column>
-        <el-table-column v-else-if="model.operateButtons.length" fixed="right" label="操作" min-width="100">
+        </AkoCustomComponentTableColumn>
+        <AkoCustomComponentTableColumn v-else-if="model.operateButtons.length" fixed="right" label="操作" min-width="100">
             <template #default="scope">
                 <template v-for="button in buttons">
                     <component
@@ -47,28 +47,35 @@
                         @search="searchFun"
                         @edit="editFun"
                     />
-                    <el-popconfirm
+                    <AkoCustomComponentPopconfirm
                         v-else-if="button.reconfirm"
                         :title="button.reconfirm"
                         @confirm="callButton(button, scope.row)"
                     >
                         <template #reference>
-                            <el-button link :type="button.type" size="small">{{ button.name }}</el-button>
+                            <AkoCustomComponentButton link :type="button.type" size="small">{{ button.name }}</AkoCustomComponentButton>
                         </template>
-                    </el-popconfirm>
-                    <el-button v-else link :type="button.type" size="small" @click="callButton(button, scope.row)">
+                    </AkoCustomComponentPopconfirm>
+                    <AkoCustomComponentButton v-else link :type="button.type" size="small" @click="callButton(button, scope.row)">
                         {{ button.name }}
-                    </el-button>
+                    </AkoCustomComponentButton>
                 </template>
             </template>
-        </el-table-column>
-    </el-table>
+        </AkoCustomComponentTableColumn>
+    </AkoCustomComponentTable>
 </template>
 
 <script setup lang="tsx">
+import {
+    AkoCustomComponentButton,
+    AkoCustomComponentPopconfirm,
+    AkoCustomComponentTable,
+    AkoCustomComponentTableColumn
+} from "../../src/ui/components.ts";
 import {inject, nextTick, ref, watch} from "vue";
 import {AkoApiSymbol, AkoSymbol} from "../../src/ako.ts";
 import {ProButton, toProButton} from "../../src/fun/ProButton.ts";
+import type {AkoSortChange} from "../../src/ui/adapter.ts";
 import {TableModel} from "../../src/type/model/table/TableModel.ts";
 import {ModelPage} from "../../src/type/resp/ModelPage.ts";
 
@@ -80,10 +87,9 @@ const multiSelect = defineModel<any[]>('multi', {required: true})
 
 const orderData = defineModel<any>({required: true})
 
-function handleSortChange(data: { column: any, prop: any, order: 'ascending' | 'descending' | null }) {
-    if (data.order == 'ascending') orderData.value[data.prop] = 'asc'
-    else if (data.order == 'descending') orderData.value[data.prop] = 'desc'
-    else delete orderData.value[data.prop]
+function handleSortChange(data: AkoSortChange) {
+    if (data.order) orderData.value[data.field] = data.order
+    else delete orderData.value[data.field]
 }
 
 const prop = defineProps<{

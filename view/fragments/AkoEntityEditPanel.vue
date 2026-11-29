@@ -1,5 +1,5 @@
 <template>
-    <el-form label-width="120px" style="width: 580px" ref="form" :model="data">
+    <AkoCustomComponentForm label-width="120px" style="width: 580px" :ref="setForm" :model="data">
         <template v-for="field in fields">
             <component
                 v-if="field.edit"
@@ -13,16 +13,17 @@
             />
         </template>
 
-        <el-form-item>
-            <el-button type="primary" @click="save">保存</el-button>
-            <el-button @click="emits('close')">取消</el-button>
-        </el-form-item>
-    </el-form>
+        <AkoCustomComponentFormItem>
+            <AkoCustomComponentButton type="primary" @click="save">保存</AkoCustomComponentButton>
+            <AkoCustomComponentButton @click="emits('close')">取消</AkoCustomComponentButton>
+        </AkoCustomComponentFormItem>
+    </AkoCustomComponentForm>
 </template>
 
 <script setup lang="ts">
-import {ElMessageBox, ElForm} from "element-plus";
-import {inject, ref, useTemplateRef} from "vue";
+import {AkoCustomComponentButton, AkoCustomComponentForm, AkoCustomComponentFormItem} from "../../src/ui/components.ts";
+import {AkoFormHandle, AkoValidationError} from "../../src/ui/adapter.ts";
+import {inject, ref, shallowRef} from "vue";
 import {AkoSymbol} from "../../src/ako.ts";
 import {EditModel} from "../../src/type/model/edit/EditModel.ts";
 import {ModelPage} from "../../src/type/resp/ModelPage.ts";
@@ -42,10 +43,18 @@ const model = props.model
 const fields = model.fields
 const data = ref(props.data)
 
-const form = useTemplateRef<InstanceType<typeof ElForm>>('form')
+const form = shallowRef<AkoFormHandle>()
+function setForm(value: unknown) {
+    form.value = value as AkoFormHandle
+}
 
 async function save() {
-    await form.value.validate()
+    try {
+        await form.value.validate()
+    } catch (error) {
+        if (error instanceof AkoValidationError) return
+        throw error
+    }
     await props.save(data.value)
     emits('close')
 }

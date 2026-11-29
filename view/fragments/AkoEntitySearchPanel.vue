@@ -1,6 +1,6 @@
 <template>
     <div class="form">
-        <el-form inline label-width="auto" label-position="left">
+        <AkoCustomComponentForm inline label-width="auto" label-position="left">
             <template v-for="field in fields">
                 <component
                     v-if="field.search"
@@ -10,41 +10,47 @@
                     v-model="searchData"
                 />
             </template>
-        </el-form>
+        </AkoCustomComponentForm>
     </div>
     <div class="btn">
         <template v-if="viewMode == 'search'">
-            <el-button type="primary" @click="searchFun">查询</el-button>
+            <AkoCustomComponentButton type="primary" @click="searchFun">查询</AkoCustomComponentButton>
         </template>
         <template v-else v-for="button in buttons">
-            <component
-                v-if="button.component"
-                v-loading="button.loading"
-                :is="ako.findComponent(button.component)"
-                :model="model"
-                :searchData="searchData"
-                :single="singleSelect"
-                :multi="multiSelect"
-                @search="searchFun"
-                @edit="editFun"
-            />
-            <el-popconfirm
+            <AkoCustomComponentLoading v-if="button.component" :loading="button.loading">
+                <component
+                    :is="ako.findComponent(button.component)"
+                    :model="model"
+                    :searchData="searchData"
+                    :single="singleSelect"
+                    :multi="multiSelect"
+                    @search="searchFun"
+                    @edit="editFun"
+                />
+            </AkoCustomComponentLoading>
+            <AkoCustomComponentPopconfirm
                 v-else-if="button.reconfirm"
                 :title="button.reconfirm"
                 @confirm="callButton(button)"
             >
                 <template #reference>
-                    <el-button :type="button.type" :loading="button.loading">{{ button.name }}</el-button>
+                    <AkoCustomComponentButton :type="button.type" :loading="button.loading">{{ button.name }}</AkoCustomComponentButton>
                 </template>
-            </el-popconfirm>
-            <el-button v-else :type="button.type" @click="callButton(button)" :loading="button.loading">
+            </AkoCustomComponentPopconfirm>
+            <AkoCustomComponentButton v-else :type="button.type" @click="callButton(button)" :loading="button.loading">
                 {{ button.name }}
-            </el-button>
+            </AkoCustomComponentButton>
         </template>
     </div>
 </template>
 
 <script setup lang="ts">
+import {
+    AkoCustomComponentButton,
+    AkoCustomComponentForm,
+    AkoCustomComponentLoading,
+    AkoCustomComponentPopconfirm
+} from "../../src/ui/components.ts";
 import {inject, ref} from "vue";
 import {AkoSymbol} from "../../src/ako.ts";
 import {ButtonEntry} from "../../src/type/model/button/ButtonEntry.ts";

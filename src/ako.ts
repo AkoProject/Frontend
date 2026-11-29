@@ -1,16 +1,14 @@
-import ElementPlus from 'element-plus'
-import * as ElementPlusIconsVue from '@element-plus/icons-vue'
-import 'element-plus/dist/index.css'
 import '../style/style.css'
 import {App, createVNode, InjectionKey, VNode, ObjectPlugin, Component} from "vue";
 import {AkoOptions, margeOptions} from "./type/AkoOptions.ts";
 import EntityView from "../view/views/EntityView.vue";
-import {Menu} from "@element-plus/icons-vue";
+import {AkoUi, AkoUiAdapter, AkoUiSymbol} from "./ui/adapter.ts";
+import {AkoCustomComponentIcon} from "./ui/components.ts";
+import {AkoDialogs, AkoDialogsSymbol, attachDialogs, DialogOption} from "./fun/dialog.ts";
 import AkoEntitySearchPanel from "../view/fragments/AkoEntitySearchPanel.vue";
 import AkoEntityTablePanel from "../view/fragments/AkoEntityTablePanel.vue";
 import AkoEntityTableColumnPanel from "../view/fragments/AkoEntityTableColumnPanel.vue";
 import AkoEntitySearchColumnPanel from "../view/fragments/AkoEntitySearchColumnPanel.vue";
-import {zhCn} from "element-plus/es/locale/index";
 import {DbModel} from "./type/DbModel.ts";
 import {AkoApi} from "./api/api.ts";
 import AkoEntityEditPanel from "../view/fragments/AkoEntityEditPanel.vue";
@@ -72,6 +70,15 @@ function builtInValueProvider() {
 }
 
 export class Ako implements ObjectPlugin<AkoOptions> {
+    ui: AkoUi
+    dialogs: AkoDialogs
+
+    constructor(private defaultUi?: AkoUiAdapter) {}
+
+    dialog(options: DialogOption) {
+        return this.dialogs.open(options)
+    }
+
     get api(): AkoApi {
         return this._api;
     }
@@ -88,6 +95,10 @@ export class Ako implements ObjectPlugin<AkoOptions> {
     }
 
     set app(value: App) {
+        if (this._app !== value) {
+            this.dialogs = undefined
+            this.ui = undefined
+        }
         this._app = value
     }
 
@@ -98,8 +109,14 @@ export class Ako implements ObjectPlugin<AkoOptions> {
     set options(value: AkoOptions) {
         if (this._app == null) throw new Error("请先正确提供 Vue App 实例！")
         this._options = margeOptions(value)
+        const adapter = this._options.ui ?? this.defaultUi
+        if (!adapter) throw new Error("请通过 AkoOptions.ui 提供组件库适配器")
+        if (this.ui?.adapter !== adapter) {
+            this.ui = new AkoUi(adapter)
+            adapter.install?.(this._app, this._options)
+        }
         this._api = this._options.api(this)
-        if (this._options.registerElementIcon) registerElementIcon(this._app)
+        this.dialogs ??= attachDialogs(this._app)
         if (this._options.types) this._typeProviders.push(...this._options.types)
     }
 
@@ -113,17 +130,19 @@ export class Ako implements ObjectPlugin<AkoOptions> {
 
     install(app: App, options?: AkoOptions) {
         this.app = app
-        if (!this.options || options) this.options = options
+        if (!this.ui || options) this.options = options ?? this.options
 
         app.provide(AkoSymbol, this)
         app.provide(AkoOptionsSymbol, this._options)
         app.provide(AkoApiSymbol, this._api)
 
-        app.use(ElementPlus, {locale: zhCn})
+        app.provide(AkoUiSymbol, this.ui)
+        app.provide(AkoDialogsSymbol, this.dialogs)
     }
 
     findComponent(name: string) {
-        return defaultMap[name] ?? this._app.component(name)
+        if (name === "default-entity-icon-node") return this.ui.adapter.icons?.Menu ?? defaultMap[name]
+        return defaultMap[name] ?? this._app.component(name) ?? this.ui.adapter.icons?.[name]
     }
 
     findTypeProvider(name: string): TypeProvider | undefined {
@@ -167,7 +186,7 @@ export class Ako implements ObjectPlugin<AkoOptions> {
 
 const defaultMap = {
     "default-entity-page-node": EntityView,
-    "default-entity-icon-node": Menu,
+    "default-entity-icon-node": () => createVNode(AkoCustomComponentIcon, {name: "Menu"}),
 
     "default-entity-search-node": AkoEntitySearchPanel,
     "default-entity-table-node": AkoEntityTablePanel,
@@ -179,18 +198,4 @@ const defaultMap = {
     "default-entity-edit-property-node": AkoEntityEditPropertyPanel,
     "default-entity-edit-input-node": AkoEntityEditColumnPanel,
     "default-entity-table-hide-column-node": AkoEntityTableHideColumn,
-}
-
-function registerElementIcon(app: App) {
-    for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
-        let name
-        switch (key) {
-            case "menu":
-                name = "icon-menu"
-                break;
-            default:
-                name = key
-        }
-        app.component(name, component)
-    }
 }

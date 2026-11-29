@@ -7,31 +7,65 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "node scripts/gen-exports.mjs && vite build"
+        "typecheck": "node scripts/gen-exports.mjs && vue-tsc --noEmit",
+        "build": "npm run typecheck && vite build && vite build --mode umd",
+        "test": "npm run build && node --test tests/*.test.mjs"
     },
     "files": [
-        "dist"
+        "dist",
+        "adapters/*.css"
     ],
     "exports": {
         ".": {
-            "import": {
-                "default": "./dist/ako.es.js",
-                "types": "./dist/types/ako.es.d.ts"
-            },
-            "require": "./dist/ako.umd.js"
+            "types": "./dist/types/index.d.ts",
+            "import": "./dist/ako.es.js",
+            "require": "./dist/ako.cjs"
         },
+        "./core": {
+            "types": "./dist/types/export.d.ts",
+            "import": "./dist/core.es.js",
+            "require": "./dist/core.cjs"
+        },
+        "./element-plus": {
+            "types": "./dist/types/adapters/element-plus.d.ts",
+            "import": "./dist/element-plus.es.js",
+            "require": "./dist/element-plus.cjs"
+        },
+        "./ant-design-vue": {
+            "types": "./dist/types/adapters/ant-design-vue.d.ts",
+            "import": "./dist/ant-design-vue.es.js",
+            "require": "./dist/ant-design-vue.cjs"
+        },
+        "./style.css": "./dist/ako.css",
+        "./element-plus.css": "./adapters/element-plus.css",
+        "./ant-design-vue.css": "./adapters/ant-design-vue.css",
         "./*": "./*"
     },
     "dependencies": {
-        "@element-plus/icons-vue": "^2.3.1",
         "axios": "^1.7.9",
         "dayjs": "^1.11.13",
-        "element-plus": "^2.6.0",
         "vue": "^3.5.13"
     },
+    "peerDependencies": {
+        "@ant-design/icons-vue": "^7.0.0",
+        "@element-plus/icons-vue": "^2.3.1",
+        "ant-design-vue": "^4.2.5",
+        "element-plus": "^2.6.0"
+    },
+    "peerDependenciesMeta": {
+        "@ant-design/icons-vue": {"optional": true},
+        "@element-plus/icons-vue": {"optional": true},
+        "ant-design-vue": {"optional": true},
+        "element-plus": {"optional": true}
+    },
     "devDependencies": {
+        "@ant-design/icons-vue": "^7.0.0",
+        "@element-plus/icons-vue": "^2.3.1",
         "@types/vue": "^2.0.0",
         "@vitejs/plugin-vue": "^6.0.1",
+        "ant-design-vue": "^4.2.5",
+        "element-plus": "^2.6.0",
+        "jsdom": "^25.0.1",
         "typescript": "~5.9.3",
         "vite": "^7.3.1",
         "vite-plugin-dts": "^4.2.3",

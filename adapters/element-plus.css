@@ -1,0 +1,21 @@
+.ako-menu .el-sub-menu__title, .ako-menu .el-menu-item {
+    color: hsla(0, 0%, 100%, .7);
+    border-radius: 4px;
+    padding-left: 12px;
+    padding-right: 12px;
+    height: 40px;
+}
+
+.ako-menu .el-menu-item.is-active {
+    background-color: #2e95ff !important;
+    color: #fff !important;
+}
+
+.ako-login .el-input__wrapper {
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+}
+
+.ako-login .el-input__inner {
+    color: #fff;
+}

@@ -1,5 +1,5 @@
 <template>
-    <el-input
+    <AkoCustomComponentInput
         :disabled="disabled"
         :style="{width: props.width}"
         clearable
@@ -8,22 +8,23 @@
         :placeholder="props.placeholder"
     >
         <template #append>
-            <el-button icon="search" :disabled="disabled" @click="openDialog"/>
+            <AkoCustomComponentButton icon="search" :disabled="disabled" @click="openDialog"/>
         </template>
-    </el-input>
+    </AkoCustomComponentInput>
 </template>
 
 <script setup lang="ts">
+import {AkoCustomComponentButton, AkoCustomComponentInput} from "../../src/ui/components.ts";
 import {inject, ref, VNode, watch} from "vue";
 import {AkoSymbol} from "../../src/ako.ts";
 import {enumMapOf} from "../../src/fun/enum.ts";
-import {dialog} from "../../src/fun/dialog.ts";
+import type {LegacyMappingField} from "../../src/fun/mappings.ts";
 import {SearchModel} from "../../src/type/model/search/SearchModel.ts";
 import {SearchField} from "../../src/type/model/search/SearchField.ts";
 
 const ako = inject(AkoSymbol)
 
-const props = defineProps<{ model: SearchModel, field: SearchField, placeholder: string, width: string, searchData: {} }>()
+const props = defineProps<{ model: SearchModel, field: SearchField & LegacyMappingField, placeholder: string, width: string, searchData: {} }>()
 const modelValue = defineModel()
 
 const field = props.field
@@ -49,7 +50,7 @@ function openDialog() {
 function ofDialog(content: string) {
     const [mappingModelId, mappingFieldId, mappingDisplayId] = content.split('|')
     const mappingModel = ako.models.find(model => model.id === mappingModelId)
-    const d = dialog({
+    const d = ako.dialog({
         style: {'min-width': '1400px', height: 'calc(100% - 200px)'},
         content: () => ako.createEntityView(mappingModel, data => {
             inputValue.value = data[mappingFieldId] + ':' + data[mappingDisplayId]

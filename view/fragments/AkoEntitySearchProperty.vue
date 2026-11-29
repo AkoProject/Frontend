@@ -1,5 +1,5 @@
 <template>
-    <el-form-item :label="field.name">
+    <AkoCustomComponentFormItem :label="field.name">
         <component
             v-for="entry in field.search.entries"
             :is="ako.findComponent(entry.component)"
@@ -10,10 +10,11 @@
             :entry="entry"
             v-model="data[searchKey(entry.opt)]"
         />
-    </el-form-item>
+    </AkoCustomComponentFormItem>
 </template>
 
 <script setup lang="ts">
+import {AkoCustomComponentFormItem} from "../../src/ui/components.ts";
 import {inject} from "vue";
 import {AkoSymbol} from "../../src/ako.ts";
 import {SearchModel} from "../../src/type/model/search/SearchModel.ts";

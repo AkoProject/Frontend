@@ -1,10 +1,11 @@
 <template>
-    <el-tooltip :content="data">
+    <AkoCustomComponentTooltip :content="data">
         <span>{{ toByteStr(data) }}</span>
-    </el-tooltip>
+    </AkoCustomComponentTooltip>
 </template>
 
 <script setup lang="ts">
+import {AkoCustomComponentTooltip} from "../../../../ui/components.ts";
 import {toByteStr} from "../../../../fun/binary.ts";
 
 defineProps(['data'])

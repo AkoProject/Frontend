@@ -9,7 +9,7 @@ export interface ButtonEntry {
     method: string
     eval?: string
     reconfirm?: string
-    type: "primary" | "success" | "warning" | "danger" | "info" | "text"
+    type: "default" | "primary" | "success" | "warning" | "danger" | "info" | "text"
     component?: string
     dialog?: ButtonDialogInfo
     edit?: ButtonEditInfo

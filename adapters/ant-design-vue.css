@@ -1,0 +1,22 @@
+.ako-menu .ant-menu {
+    background: transparent;
+}
+
+.ako-login .ant-input-affix-wrapper, .ako-login input.ant-input {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.ako-ant-table .ako-stripe-row > td {
+    background: #fafafa;
+}
+
+.ako-ant-table .ako-current-row > td {
+    background: #e6f4ff;
+}
+
+.ako-ant-success { --ako-button-color: #389e0d; }
+.ako-ant-warning { --ako-button-color: #ad6800; }
+.ako-ant-info { --ako-button-color: #595959; }
+.ant-btn-primary:is(.ako-ant-success, .ako-ant-warning, .ako-ant-info) { background: var(--ako-button-color); }
+.ant-btn-link:is(.ako-ant-success, .ako-ant-warning, .ako-ant-info) { color: var(--ako-button-color); }

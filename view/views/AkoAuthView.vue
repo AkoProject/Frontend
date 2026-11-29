@@ -1,70 +1,75 @@
 <template>
-    <div class="login-container">
-        <div class="dynamic-bg">
-            <div class="flow-line line-1"></div>
-            <div class="flow-line line-2"></div>
-            <div class="flow-line line-3"></div>
-        </div>
+    <div class="login-container ako-login">
+        <ako-ui-host>
+            <div class="dynamic-bg">
+                <div class="flow-line line-1"></div>
+                <div class="flow-line line-2"></div>
+                <div class="flow-line line-3"></div>
+            </div>
 
-        <div class="login-box">
-            <component :is="ako.options.authLogo"/>
+            <div class="login-box">
+                <component :is="ako.options.authLogo"/>
 
-            <el-form
-                :model="form"
-                :rules="rules"
-                ref="loginForm"
-                class="login-form"
-                @keyup.enter="handleLogin"
-            >
-                <el-form-item prop="username">
-                    <el-input
-                        v-model="form.username"
-                        placeholder="请输入账号"
-                        size="large"
-                    >
-                        <template #prefix>
-                            <el-icon class="input-icon">
-                                <User/>
-                            </el-icon>
-                        </template>
-                    </el-input>
-                </el-form-item>
-
-                <el-form-item prop="password">
-                    <el-input
-                        v-model="form.password"
-                        type="password"
-                        placeholder="请输入密码"
-                        size="large"
-                        show-password
-                    >
-                        <template #prefix>
-                            <el-icon class="input-icon">
-                                <Lock/>
-                            </el-icon>
-                        </template>
-                    </el-input>
-                </el-form-item>
-
-                <el-button
-                    type="primary"
-                    size="large"
-                    class="login-btn"
-                    :loading="loading"
-                    @click="handleLogin"
+                <AkoCustomComponentForm
+                    :model="form"
+                    :rules="rules"
+                    :ref="setForm"
+                    class="login-form"
+                    @keyup.enter="handleLogin"
                 >
-                    {{ loading ? '登录中...' : '立即登录' }}
-                </el-button>
-            </el-form>
-        </div>
+                    <AkoCustomComponentFormItem prop="username">
+                        <AkoCustomComponentInput
+                            v-model="form.username"
+                            placeholder="请输入账号"
+                            size="large"
+                        >
+                            <template #prefix>
+                                <AkoCustomComponentIcon class="input-icon" name="User"/>
+                            </template>
+                        </AkoCustomComponentInput>
+                    </AkoCustomComponentFormItem>
+
+                    <AkoCustomComponentFormItem prop="password">
+                        <AkoCustomComponentInput
+                            v-model="form.password"
+                            type="password"
+                            placeholder="请输入密码"
+                            size="large"
+                            show-password
+                        >
+                            <template #prefix>
+                                <AkoCustomComponentIcon class="input-icon" name="Lock"/>
+                            </template>
+                        </AkoCustomComponentInput>
+                    </AkoCustomComponentFormItem>
+
+                    <AkoCustomComponentButton
+                        type="primary"
+                        size="large"
+                        class="login-btn"
+                        :loading="loading"
+                        @click="handleLogin"
+                    >
+                        {{ loading ? '登录中...' : '立即登录' }}
+                    </AkoCustomComponentButton>
+                </AkoCustomComponentForm>
+            </div>
+        </ako-ui-host>
     </div>
 </template>
 
-<script setup>
-import {ref, reactive, inject} from 'vue'
-import {User, Lock} from '@element-plus/icons-vue'
+<script setup lang="ts">
+import {
+    AkoCustomComponentButton,
+    AkoCustomComponentForm,
+    AkoCustomComponentFormItem,
+    AkoCustomComponentIcon,
+    AkoCustomComponentInput
+} from "../../src/ui/components.ts";
+import AkoUiHost from "../components/AkoUiHost.vue";
+import {ref, reactive, inject, shallowRef} from 'vue'
+import type {AkoFormHandle} from "../../src/ui/adapter.ts";
 import {AkoApiSymbol, AkoSymbol} from "../../src/ako.ts";
-import {ElMessage} from "element-plus";
 
 const ako = inject(AkoSymbol)
 const emits = defineEmits(['loginSuccess'])
@@ -84,7 +89,10 @@ const rules = reactive({
 })
 
 const loading = ref(false)
-const loginForm = ref(null)
+const loginForm = shallowRef<AkoFormHandle>()
+function setForm(value: unknown) {
+    loginForm.value = value as AkoFormHandle
+}
 
 const api = inject(AkoApiSymbol)
 
@@ -93,7 +101,7 @@ const handleLogin = () => {
         if (valid) {
             loading.value = true
             login().catch(() => {
-                ElMessage.error('登录失败，请检查用户名和密码')
+                ako.ui.message.error('登录失败，请检查用户名和密码')
                 loading.value = false
             })
 
@@ -166,15 +174,6 @@ async function login() {
         z-index: 1;
 
         .login-form {
-            :deep(.el-input__wrapper) {
-                background: rgba(255, 255, 255, 0.1);
-                box-shadow: none;
-            }
-
-            :deep(.el-input__inner) {
-                color: #fff;
-            }
-
             .input-icon {
                 color: rgba(255, 255, 255, 0.6);
                 font-size: 18px;

@@ -12,7 +12,7 @@ export function menuRespMixin() {
     })
 
     function voidSelf<T>(fun: (t: T) => T | void): (t: T) => T {
-        return (it: T) => (fun(it) ?? it)
+        return (it: T) => (fun(it) as T | undefined) ?? it
     }
 
     mixinFun.model = (id: string, mixin: (model: DbModel) => DbModel | void) => {

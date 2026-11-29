@@ -1,5 +1,11 @@
 import {enumMapOf} from "./enum.ts";
 
+export interface LegacyMappingField {
+    subtype?: number
+    content?: string
+    enum?: string[]
+}
+
 export function findMappingEntity(id: number, content: string, mappings: {}): string {
     const [mapping, matchField, display] = content.split("|")
     const mappingEntities = mappings[mapping]

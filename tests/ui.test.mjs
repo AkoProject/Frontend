@@ -1,0 +1,282 @@
+import assert from "node:assert/strict";
+import {fileURLToPath} from "node:url";
+import test, {after} from "node:test";
+import {JSDOM} from "jsdom";
+import {build} from "vite";
+
+const dom = new JSDOM('<!doctype html><body></body>', {
+    pretendToBeVisual: true, url: 'http://localhost/', runScripts: 'outside-only'
+})
+const {window} = dom
+const {document} = window
+window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+window.matchMedia = media => ({media, matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}})
+const style = window.getComputedStyle.bind(window)
+window.getComputedStyle = element => style(element)
+window.HTMLElement.prototype.scrollIntoView = () => {}
+
+const bundle = await build({
+    configFile: false, logLevel: 'error', define: {'process.env.NODE_ENV': '"production"'},
+    build: {write: false, target: 'es2020', minify: false, lib: {
+        entry: fileURLToPath(new URL('./consumer.mjs', import.meta.url)), formats: ['iife'], name: 'AkoTest'
+    }}
+})
+window.eval(bundle[0].output.find(it => it.type === 'chunk').code + '\nwindow.AkoTest = AkoTest')
+const {vue, core, Ako, antDesignVueUi, http} = window.AkoTest
+const {createApp, defineComponent, h, inject, nextTick, reactive, shallowRef} = vue
+const kits = [
+    {name: 'Element Plus', create: () => new Ako(), toast: '.el-message__content', sort: '.caret-wrapper', close: '.el-dialog__headerbtn'},
+    {name: 'Ant Design Vue', create: () => new core.Ako(), ui: antDesignVueUi, toast: '.ant-message-notice-content',
+        sort: '.ant-table-column-sorters', close: '.ant-modal-close'}
+]
+
+async function until(check) {
+    const end = Date.now() + 3000
+    while (!check() && Date.now() < end) {
+        await new Promise(resolve => setTimeout(resolve, 20))
+        await nextTick()
+    }
+    assert.ok(check(), String(check))
+}
+
+function mount(kit, content, options = {}) {
+    const ako = kit.create()
+    const root = document.body.appendChild(document.createElement('div'))
+    const app = createApp({setup: () => () => h(core.AkoApp, {ako}, content ? {default: () => content(ako)} : {})})
+    app.use(ako, {ui: kit.ui, ...options})
+    app.mount(root)
+    return {ako, root, unmount() {app.unmount(); root.remove()}}
+}
+
+function input(element, value) {
+    element.value = value
+    element.dispatchEvent(new window.Event('input', {bubbles: true}))
+}
+
+const student = {
+    id: 'student', name: '学生', pageNode: 'default-entity-page-node', tableNode: 'default-entity-table-node',
+    searchNode: 'default-entity-search-node', editNode: 'default-entity-edit-node',
+    modelButtons: [{name: '查询', eval: 'await props.search()'}, {name: '新增', edit: {data: '({})'}}],
+    operateButtons: [],
+    fields: [{
+        id: 'name', name: '姓名', type: 'ako:text',
+        search: {component: 'default-entity-search-property-node', entries: [{component: 'default-entity-search-input-node', opt: 'eq'}]},
+        edit: {propertyComponent: 'default-entity-edit-property-node', inputComponent: 'default-entity-edit-input-node',
+            editable: true, require: true, validate: [
+                {require: true, message: '请填写姓名'}, {fetch: '/check-name', message: '该姓名已存在'}
+            ]},
+        column: {component: 'default-entity-table-column-node', width: 100, index: 0}
+    }]
+}
+
+for (const kit of kits) {
+    test(kit.name + ' 实体页的查询、远程排序和弹窗保存', async t => {
+        const queries = [], saves = [], selections = [], confirmations = []
+        const requests = []
+        const transport = http.defaults.adapter
+        t.after(() => { http.defaults.adapter = transport })
+        http.defaults.adapter = async request => {
+            const body = JSON.parse(request.data)
+            requests.push(body)
+            return {data: {success: body.value !== '重名'}, status: 200, headers: {}, config: request}
+        }
+        const rows = [{id: 11, name: '乙'}, {id: 22, name: '甲'}]
+        const model = {...student, modelButtons: [...student.modelButtons, {
+            name: '应用选择', eval: "await props.api.model.save('selection', {single: single.id, multi: multi.map(it => it.id)})"
+        }, {
+            name: '确认执行', reconfirm: '确定执行本次操作？', eval: "await props.api.model.save('confirmed', {})"
+        }]}
+        const view = mount(kit, ako => ako.createEntityView(model), {api: () => ({model: {
+            page: async (_model, params, sort, page, size) => {
+                queries.push({params: {...params}, sort: {...sort}, page, size})
+                return {total: 64, entities: [...rows], information: {}}
+            },
+            save: async (model, value) => {
+                if (model === 'selection') selections.push({...value})
+                else if (model === 'confirmed') confirmations.push(value)
+                else saves.push({...value})
+            }
+        }})})
+        t.after(view.unmount)
+        const button = (root, label) => [...root.querySelectorAll('button')].find(it => it.textContent.trim().replace(/\s/g, '') === label)
+        const {root} = view
+        await until(() => root.querySelector('tbody')?.textContent.includes('乙'))
+        const row = root.querySelector('tbody tr')
+        row.querySelector('td:nth-child(2)').click()
+        row.querySelector('input[type=checkbox]').click()
+        await nextTick()
+        button(root, '应用选择').click()
+        await until(() => selections.length === 1)
+        assert.equal(selections[0].single, 11)
+        assert.deepEqual([...selections[0].multi], [11])
+        button(root, '确认执行').click()
+        const confirmButton = () => document.querySelector('.el-popconfirm .el-button--primary, .ant-popconfirm .ant-btn-primary')
+        await until(confirmButton)
+        assert.equal(confirmations.length, 0)
+        confirmButton().click()
+        await until(() => confirmations.length === 1)
+        input(root.querySelector('input[placeholder="姓名"]'), '查询值')
+        await nextTick()
+        button(root, '查询').click()
+        await until(() => queries.at(-1).params.name === '查询值')
+        for (const order of ['asc', 'desc', undefined]) {
+            const before = queries.length
+            root.querySelector('thead ' + kit.sort).click()
+            await until(() => queries.length > before && queries.at(-1).sort.name === order)
+        }
+        root.querySelector('.btn-next, .ant-pagination-next button').click()
+        await until(() => queries.at(-1).page === 2)
+        assert.equal(queries.at(-1).size, 20)
+
+        button(root, '新增').click()
+        await until(() => document.querySelector('[role=dialog] input[placeholder="姓名"]'))
+        const modal = document.querySelector('[role=dialog]')
+        button(modal, '保存').click()
+        await until(() => modal.textContent.includes('请填写姓名'))
+        assert.equal(saves.length, 0)
+        input(modal.querySelector('input'), '重名')
+        await nextTick()
+        button(modal, '保存').click()
+        await until(() => modal.textContent.includes('该姓名已存在'))
+        assert.equal(saves.length, 0)
+        assert.equal(requests.at(-1).model, 'student')
+        assert.equal(requests.at(-1).field, 'name')
+        input(modal.querySelector('input'), '新学生')
+        await nextTick()
+        button(modal, '保存').click()
+        await until(() => saves.length === 1 && view.ako.dialogs.list.value.length === 0)
+        assert.deepEqual(saves[0], {name: '新学生'})
+    })
+
+    test(kit.name + ' 内置枚举、日期和关联选择回填', async t => {
+        const state = reactive({enum: '1', date: new Date(2024, 3, 8, 13, 15).getTime(), id: null})
+        const view = mount(kit, ako => [
+            h(ako.findTypeProvider('ako:enum').search, {
+                modelValue: state.enum, options: {values: {__blank__: [{value: '1', label: '启用'}]}}
+            }),
+            h(ako.findTypeProvider('ako:timestamp').search, {modelValue: state.date, options: 'YYYY-MM-DD'}),
+            h(ako.findTypeProvider('ako:timestamp').search, {modelValue: state.date, options: 'HH:mm:ss'}),
+            h('div', {class: 'mapping-picker'}, [h(ako.findTypeProvider('ako:mapping').search, {
+                data: {}, options: {values: {__blank__: {model: 'student', field: 'id', display: 'name'}}},
+                modelValue: state.id, 'onUpdate:modelValue': id => state.id = id
+            })])
+        ], {api: () => ({model: {page: async () => ({total: 1, information: {}, entities: [{id: 19, name: '小明'}]})}})})
+        t.after(view.unmount)
+        view.ako.models = [student]
+        await until(() => view.root.textContent.includes('启用'))
+        assert.ok([...view.root.querySelectorAll('input')].some(it => it.value === '2024-04-08'))
+        assert.ok([...view.root.querySelectorAll('input')].some(it => it.value === '13:15:00'))
+        view.root.querySelector('.mapping-picker button').click()
+        await until(() => [...document.querySelectorAll('[role=dialog] tbody')].some(it => it.textContent.includes('小明')))
+        const select = [...document.querySelectorAll('[role=dialog] tbody button')].find(it => it.textContent.replace(/\s/g, '') === '选择')
+        select.click()
+        await until(() => state.id === 19 && view.ako.dialogs.list.value.length === 0)
+        assert.ok([...view.root.querySelectorAll('input')].some(it => it.value === '19:小明'))
+    })
+
+    test(kit.name + ' 表单回调、异步校验与消息', async t => {
+        const form = shallowRef(), data = reactive({name: '重复'})
+        const rules = [{trigger: 'blur', async check(value) {
+            await Promise.resolve()
+            if (value === '重复') throw Error('姓名已使用')
+        }}]
+        const view = mount(kit, () => h(core.AkoCustomComponentForm, {ref: form, model: data}, {
+            default: () => h(core.AkoCustomComponentFormItem, {prop: 'name', rules}, {default: () =>
+                h(core.AkoCustomComponentInput, {modelValue: data.name, 'onUpdate:modelValue': v => data.name = v})})
+        }))
+        t.after(view.unmount)
+        await assert.rejects(form.value.validate(), error =>
+            error instanceof core.AkoValidationError && error.fields.name[0] === '姓名已使用')
+        const results = []
+        assert.equal(await form.value.validate((ok, fields) => results.push([ok, fields.name[0]])), false)
+        assert.deepEqual(results, [[false, '姓名已使用']])
+        data.name = '可用'
+        await nextTick()
+        assert.equal(await form.value.validate(), true)
+        await Promise.resolve().then(() => view.ako.ui.message.error(kit.name + ' 提示'))
+        await until(() => [...document.querySelectorAll(kit.toast)].some(el => el.textContent.includes(kit.name)))
+    })
+
+    test(kit.name + ' 启动页登录后进入菜单', async t => {
+        const logins = []
+        const view = mount(kit, null, {api: () => ({
+            auth: {isAuth: async () => false, login: async (...args) => logins.push(args)},
+            menu: {all: async () => []}
+        })})
+        t.after(view.unmount)
+        await until(() => view.root.querySelector('input[placeholder="请输入账号"]'))
+        input(view.root.querySelector('input[placeholder="请输入账号"]'), 'admin')
+        input(view.root.querySelector('input[placeholder="请输入密码"]'), 'pass')
+        await nextTick()
+        view.root.querySelector('.login-btn').click()
+        await until(() => view.root.querySelector('.menu-wrapper')?.textContent.includes('仪表盘'))
+        assert.deepEqual(logins, [['admin', 'pass']])
+    })
+}
+
+test('自定义 Input 创建函数接收字段 v-model、属性和插槽', async t => {
+    const ui = core.defineAkoUi({...antDesignVueUi, Input: {render(props, slots) {
+        return h('label', [
+            h('input', {placeholder: props.placeholder, value: props.modelValue,
+                onInput: e => props['onUpdate:modelValue'](e.target.value)}),
+            slots.append?.()
+        ])
+    }}})
+    const data = reactive({text: '初始值'})
+    const view = mount({...kits[1], ui}, ako => [
+        h(ako.findTypeProvider('ako:text').search, {field: {name: '备注'}, modelValue: data.text,
+            'onUpdate:modelValue': text => data.text = text}),
+        h(core.AkoCustomComponentInput, {'model-value': data.text}, {append: () => h('b', '附加项')})
+    ])
+    t.after(view.unmount)
+    input(view.root.querySelector('[placeholder="备注"]'), '已修改')
+    await nextTick()
+    assert.equal(data.text, '已修改')
+    assert.equal(view.root.querySelectorAll('input')[1].value, '已修改')
+    assert.equal(view.root.querySelector('b').textContent, '附加项')
+})
+
+test('单实例的 dialog 和 dialogList 使用当前弹窗宿主', async t => {
+    const view = mount(kits[0], () => h('div'), {registerElementIcon: false})
+    t.after(view.unmount)
+    assert.equal(view.ako.app.component('User'), undefined)
+    const early = core.dialog({content: h('div')})
+    early.close()
+    assert.equal(core.dialogList.value.length, 0)
+    const handle = core.dialog({content: h('div', {id: 'legacy-dialog'})})
+    await until(() => document.getElementById('legacy-dialog'))
+    assert.equal(core.dialogList.value, view.ako.dialogs.list.value)
+    handle.close()
+    handle.close()
+    await until(() => core.dialogList.value.length === 0)
+})
+
+test('嵌套弹窗按实例和条目关闭', async t => {
+    const views = kits.map(kit => mount(kit, () => h('div')))
+    t.after(() => views.forEach(it => it.unmount()))
+    const content = defineComponent({
+        props: ['label'], emits: ['close', 'title'],
+        setup(props, {emit}) {
+            const ako = inject(core.AkoSymbol)
+            return () => h('button', {id: props.label, onClick: () => emit('title', ako.options.channel + props.label)}, props.label)
+        }
+    })
+    for (const [i, view] of views.entries()) {
+        view.ako.dialog({content: h(content, {label: 'outer' + i})})
+        const inner = view.ako.dialog({content: () => h(content, {label: 'inner' + i})})
+        await until(() => document.getElementById('inner' + i))
+        const body = document.getElementById('inner' + i).closest('[role=dialog]')
+        document.getElementById('inner' + i).click()
+        await until(() => body.textContent.includes('managerinner' + i))
+        body.querySelector(kits[i].close).click()
+        await until(() => view.ako.dialogs.list.value.length === 1)
+        inner.close()
+        assert.ok(document.getElementById('outer' + i))
+    }
+    assert.throws(() => core.dialog({content: h('div')}), /ako.dialog/)
+    views[0].ako.dialogs.list.value[0].close()
+    await until(() => views[0].ako.dialogs.list.value.length === 0)
+    assert.equal(views[1].ako.dialogs.list.value.length, 1)
+})
+
+after(() => dom.window.close())

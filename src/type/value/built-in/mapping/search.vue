@@ -1,15 +1,15 @@
 <template>
-    <el-input clearable :disabled="!disabled" :model-value="input" @clear="model = input = ''">
+    <AkoCustomComponentInput clearable :disabled="!disabled" :model-value="input" @clear="model = input = ''">
         <template #append>
-            <el-button icon="search" :disabled="!disabled" @click="openDialog"/>
+            <AkoCustomComponentButton icon="search" :disabled="!disabled" @click="openDialog"/>
         </template>
-    </el-input>
+    </AkoCustomComponentInput>
 </template>
 
 <script setup lang="ts">
+import {AkoCustomComponentButton, AkoCustomComponentInput} from "../../../../ui/components.ts";
 import {computed, inject, ref} from "vue";
 import {MappingOptions} from "./options.ts";
-import {dialog} from "../../../../fun/dialog.ts";
 import {AkoSymbol} from "../../../../ako.ts";
 
 const {options, information, data} = defineProps<{
@@ -26,7 +26,7 @@ const input = ref(information?.[mapping.value.model]?.find(it => it[mapping.valu
 const ako = inject(AkoSymbol)
 
 function openDialog() {
-    const d = dialog({
+    const d = ako.dialog({
         style: {'min-width': '1400px', height: 'calc(100% - 200px)'},
         content: () => ako.createEntityView(ako.models.find(it => it.id == mapping.value.model), data => {
             input.value = data[mapping.value.field] + ':' + data[mapping.value.display]

@@ -1,14 +1,15 @@
 <template>
-    <el-input v-model="value" clearable :placeholder="entry?.placeholder ?? field.name">
+    <AkoCustomComponentInput v-model="value" clearable :placeholder="entry?.placeholder ?? field.name">
         <template #append>
-            <el-select v-model="unit" style="width: 80px">
-                <el-option v-for="(it, i) in units" :value="i" :label="it"/>
-            </el-select>
+            <AkoCustomComponentSelect v-model="unit" style="width: 80px">
+                <AkoCustomComponentOption v-for="(it, i) in units" :value="i" :label="it"/>
+            </AkoCustomComponentSelect>
         </template>
-    </el-input>
+    </AkoCustomComponentInput>
 </template>
 
 <script setup lang="ts">
+import {AkoCustomComponentInput, AkoCustomComponentOption, AkoCustomComponentSelect} from "../../../../ui/components.ts";
 import {SearchEntry} from "../../../model/search/SearchEntry.ts";
 import {BaseField} from "../../../model/base/BaseField.ts";
 import {binary, units} from "../../../../fun/binary.ts";

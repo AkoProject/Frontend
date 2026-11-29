@@ -1,50 +1,56 @@
 <template>
-    <el-container class="hFull">
-        <el-aside width="240px" class="hFull menu">
-            <div class="logo">
-                <component :is="ako.options.mainLogo"/>
-            </div>
-            <div class="menu-wrapper">
-                <component :is="elMenu"/>
-            </div>
-        </el-aside>
-        <el-main style="padding: 0">
-            <div class="header">
-                <el-scrollbar class="tab">
-                    <div class="scrollbar-flex-content">
-                        <ako-tab-button
-                            v-for="item in openMenus"
-                            :key="item.id"
-                            :name="item.name"
-                            :is-selected="currentSelect === item"
-                            :closeable="item.closeable"
-                            @click="clickTab(item)"
-                            @close="closeTab(item)"
-                        />
-                    </div>
-                </el-scrollbar>
-            </div>
-            <div class="body">
-
-                <div class="page">
-                    <component v-for="item in openMenus" :key="item.id" :is="item.page" v-show="currentSelect === item"/>
+    <ako-ui-host>
+        <AkoCustomComponentContainer class="hFull">
+            <AkoCustomComponentAside width="240px" class="hFull menu ako-menu">
+                <div class="logo">
+                    <component :is="ako.options.mainLogo"/>
                 </div>
-            </div>
-        </el-main>
-    </el-container>
-    <dialog-manager/>
+                <div class="menu-wrapper">
+                    <AkoCustomComponentMenu :items="sortedMenus" :active="currentSelect.id" @select="clickMenu"/>
+                </div>
+            </AkoCustomComponentAside>
+            <AkoCustomComponentMain style="padding: 0">
+                <div class="header">
+                    <AkoCustomComponentScrollbar class="tab">
+                        <div class="scrollbar-flex-content">
+                            <ako-tab-button
+                                v-for="item in openMenus"
+                                :key="item.id"
+                                :name="item.name"
+                                :is-selected="currentSelect === item"
+                                :closeable="item.closeable"
+                                @click="clickTab(item)"
+                                @close="closeTab(item)"
+                            />
+                        </div>
+                    </AkoCustomComponentScrollbar>
+                </div>
+                <div class="body">
+
+                    <div class="page">
+                        <component v-for="item in openMenus" :key="item.id" :is="item.page" v-show="currentSelect === item"/>
+                    </div>
+                </div>
+            </AkoCustomComponentMain>
+        </AkoCustomComponentContainer>
+    </ako-ui-host>
 </template>
 
-<script setup lang="tsx">
-import {inject, onMounted, ref} from "vue";
-import H20 from "../components/h20.vue";
+<script setup lang="ts">
+import {
+    AkoCustomComponentAside,
+    AkoCustomComponentContainer,
+    AkoCustomComponentMain,
+    AkoCustomComponentMenu,
+    AkoCustomComponentScrollbar
+} from "../../src/ui/components.ts";
+import AkoUiHost from "../components/AkoUiHost.vue";
+import {computed, inject, onMounted, ref} from "vue";
 import AkoTabButton from "../components/AkoTabButton.vue";
 import {MenuItem} from "../../src/type/MenuItem.ts";
-import {ElIcon, ElMenu, ElSubMenu, ElMenuItem} from "element-plus";
 import {MenuAble} from "../../src/type/MenuAble.ts";
 import {MenuGroup} from "../../src/type/MenuGroup.ts";
 import {AkoApiSymbol, AkoOptionsSymbol, AkoSymbol} from "../../src/ako.ts";
-import DialogManager from "./DialogManager.vue";
 
 const ako = inject(AkoSymbol)
 const api = inject(AkoApiSymbol)
@@ -62,36 +68,14 @@ function flattenMenuTree(items: MenuAble[]) {
     })
 }
 
-const elMenu = () =>
-    <ElMenu background-color="rgba(0,0,0,0)" style="border-right: none;" onSelect={clickMenu}
-            default-active={options.dashboard.id}>
-        {
-            menuTree.value.sort((a, b) => a.index - b.index).map(item => renderMenuAble(item))
-        }
-    </ElMenu>
-
-
-function renderMenuAble(item: MenuAble) {
-    if (item['children'] == undefined)
-        return (
-            <ElMenuItem index={item.id}>
-                <ElIcon>
-                    {item.icon}
-                </ElIcon>
-                <span class="menu-item-name">{item.name}</span>
-            </ElMenuItem>
-        )
-
-    const group = item as MenuGroup
-    return (
-        <ElSubMenu index={item.id}>
-            {{
-                default: () => group.children.sort((a, b) => a.index - b.index).map(c => renderMenuAble(c)),
-                title: () => [<ElIcon>{item.icon}</ElIcon>, <span class="menu-item-name">{item.name}</span>]
-            }}
-        </ElSubMenu>
-    )
+function sortMenus(items: MenuAble[]): MenuAble[] {
+    return [...items].sort((a, b) => a.index - b.index).map(it => {
+        const children = (it as MenuGroup).children
+        return children ? {...it, children: sortMenus(children)} : it
+    })
 }
+
+const sortedMenus = computed(() => sortMenus(menuTree.value))
 
 onMounted(async () => {
     menuTree.value.push(...(await api.menu.all()))
@@ -130,9 +114,6 @@ function closeTab(item: MenuItem) {
     overflow-y: auto;
 }
 
-.menu :deep(.el-sub-menu__title), .menu :deep(.el-menu-item){
-    color: hsla(0, 0%, 100%, .7);
-}
 .menu :deep(.menu-item-name){
     margin-left: 5px;
 }
@@ -140,17 +121,7 @@ function closeTab(item: MenuItem) {
 .menu-wrapper{
     padding: 0 12px;
 }
-.menu :deep(.el-sub-menu__title),.menu :deep(.el-menu-item){
-    border-radius: 4px;
-    padding-left: 12px;
-    padding-right: 12px;
-    height: 40px;
-}
 
-.menu :deep(.el-menu-item.is-active){
-    background-color: #2e95ff !important;
-    color: #fff !important;
-}
 
 .logo {
     height: 56px;
