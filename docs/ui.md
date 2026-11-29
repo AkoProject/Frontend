@@ -2,6 +2,8 @@
 
 每个 Ako 实例在安装时选择一套组件库。两种入口都可以引入 `@ako-dev/ako/style.css` 来使用框架布局样式。
 
+面板尺寸、筛选区和按钮的排版由 Ako 的共用视图决定。切换适配器时沿用这些设置，字段宽度继续使用模型中的配置。
+
 ### Element Plus
 
 项目安装 `element-plus` 和 `@element-plus/icons-vue` 后，可以继续从默认入口启动。

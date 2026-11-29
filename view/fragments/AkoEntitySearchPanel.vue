@@ -1,48 +1,46 @@
 <template>
-    <div class="search-toolbar">
-        <div class="filters">
-            <AkoCustomComponentForm class="ako-search-form" inline label-width="auto" label-position="left">
-                <template v-for="field in fields">
-                    <component
-                        v-if="field.search"
-                        :is="ako.findComponent(field.search.component)"
-                        :model="model"
-                        :field="field"
-                        v-model="searchData"
-                    />
+    <div class="form">
+        <AkoCustomComponentForm inline label-width="auto" label-position="left">
+            <template v-for="field in fields">
+                <component
+                    v-if="field.search"
+                    :is="ako.findComponent(field.search.component)"
+                    :model="model"
+                    :field="field"
+                    v-model="searchData"
+                />
+            </template>
+        </AkoCustomComponentForm>
+    </div>
+    <div class="btn">
+        <template v-if="viewMode == 'search'">
+            <AkoCustomComponentButton type="primary" @click="searchFun">查询</AkoCustomComponentButton>
+        </template>
+        <template v-else v-for="button in buttons">
+            <AkoCustomComponentLoading v-if="button.component" :loading="button.loading">
+                <component
+                    :is="ako.findComponent(button.component)"
+                    :model="model"
+                    :searchData="searchData"
+                    :single="singleSelect"
+                    :multi="multiSelect"
+                    @search="searchFun"
+                    @edit="editFun"
+                />
+            </AkoCustomComponentLoading>
+            <AkoCustomComponentPopconfirm
+                v-else-if="button.reconfirm"
+                :title="button.reconfirm"
+                @confirm="callButton(button)"
+            >
+                <template #reference>
+                    <AkoCustomComponentButton :type="button.type" :loading="button.loading">{{ button.name }}</AkoCustomComponentButton>
                 </template>
-            </AkoCustomComponentForm>
-        </div>
-        <div class="ako-search-actions">
-            <template v-if="viewMode == 'search'">
-                <AkoCustomComponentButton type="primary" @click="searchFun">查询</AkoCustomComponentButton>
-            </template>
-            <template v-else v-for="button in buttons">
-                <AkoCustomComponentLoading v-if="button.component" :loading="button.loading">
-                    <component
-                        :is="ako.findComponent(button.component)"
-                        :model="model"
-                        :searchData="searchData"
-                        :single="singleSelect"
-                        :multi="multiSelect"
-                        @search="searchFun"
-                        @edit="editFun"
-                    />
-                </AkoCustomComponentLoading>
-                <AkoCustomComponentPopconfirm
-                    v-else-if="button.reconfirm"
-                    :title="button.reconfirm"
-                    @confirm="callButton(button)"
-                >
-                    <template #reference>
-                        <AkoCustomComponentButton :type="button.type" :loading="button.loading">{{ button.name }}</AkoCustomComponentButton>
-                    </template>
-                </AkoCustomComponentPopconfirm>
-                <AkoCustomComponentButton v-else :type="button.type" @click="callButton(button)" :loading="button.loading">
-                    {{ button.name }}
-                </AkoCustomComponentButton>
-            </template>
-        </div>
+            </AkoCustomComponentPopconfirm>
+            <AkoCustomComponentButton v-else :type="button.type" @click="callButton(button)" :loading="button.loading">
+                {{ button.name }}
+            </AkoCustomComponentButton>
+        </template>
     </div>
 </template>
 
@@ -60,7 +58,6 @@ import {ProButton, toProButton} from "../../src/fun/ProButton.ts";
 import {SearchModel} from "../../src/type/model/search/SearchModel.ts";
 
 const ako = inject(AkoSymbol)
-defineOptions({inheritAttrs: false})
 
 const singleSelect = defineModel<any>('single', {required: true})
 const multiSelect = defineModel<any[]>('multi', {required: true})
@@ -115,30 +112,18 @@ async function callButton(button: ProButton) {
 </script>
 
 <style scoped>
-.search-toolbar, .ako-search-form, .ako-search-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+.form {
+    max-height: 100px;
+    overflow-y: auto;
+    transition-duration: 0.8s;
 }
 
-.search-toolbar {
-    gap: 12px 24px;
-    padding: 6px;
+.form:hover {
+    max-height: 600px;
+    transition-duration: 1.5s;
 }
 
-.filters {
-    min-width: 0;
-    flex: 1 1 auto;
-    max-height: 32vh;
-    overflow: auto;
-}
-
-.ako-search-form {
-    gap: 8px 20px;
-}
-
-.ako-search-actions {
-    margin-inline-start: auto;
-    gap: 8px;
+.btn {
+    margin-top: -2px;
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
-    <div class="entity-view hFull">
+    <div class="hFull" style="overflow:hidden;">
         <ako-ui-host>
-            <panel>
+            <panel class="searchPanel">
                 <component
                     :is="ako.findComponent(props.searchNode)"
                     v-bind="subNodeProps"
@@ -10,29 +10,26 @@
                     v-model:multi="multiSelect"
                 />
             </panel>
-            <panel class="results-panel">
-                <div class="results">
-                    <div class="table-viewport">
-                        <component
-                            :is="ako.findComponent(props.tableNode)"
-                            v-bind="subNodeProps"
-                            v-model="orderData"
-                            :page="page"
-                            v-model:single="singleSelect"
-                            v-model:multi="multiSelect"
-                            style="height: 100%"
-                        />
-                    </div>
-                    <div class="pagination">
-                        <AkoCustomComponentPagination
-                            v-model:current-page="pid"
-                            v-model:page-size="size"
-                            layout="total, sizes, prev, pager, next"
-                            :total="entityNum"
-                            :page-sizes="[10, 20, 50, 100]"
-                        />
-                    </div>
-                </div>
+            <h20/>
+            <panel style="height: calc(100% - 170px)">
+                <component
+                    :is="ako.findComponent(props.tableNode)"
+                    v-bind="subNodeProps"
+                    v-model="orderData"
+                    :page="page"
+                    v-model:single="singleSelect"
+                    v-model:multi="multiSelect"
+                    style="height: calc(100% - 50px);"
+                />
+                <AkoCustomComponentPagination
+                    class="pd-t5"
+                    style="float: right"
+                    v-model:current-page="pid"
+                    v-model:page-size="size"
+                    layout="total, sizes, prev, pager, next"
+                    :total="entityNum"
+                    :page-sizes="[10, 20, 50, 100]"
+                />
             </panel>
         </ako-ui-host>
     </div>
@@ -41,6 +38,7 @@
 <script setup lang="ts">
 import {AkoCustomComponentPagination} from "../../src/ui/components.ts";
 import AkoUiHost from "../components/AkoUiHost.vue";
+import H20 from "../components/h20.vue";
 import {DbModel} from "../../src/type/DbModel.ts";
 import {computed, createVNode, inject, onMounted, ref, watch} from "vue";
 import Panel from "../components/Panel.vue";
@@ -122,36 +120,8 @@ onMounted(async () => await search())
 </script>
 
 <style scoped>
-.entity-view, .results {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-}
-
-.entity-view {
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 16px;
-}
-
-.results-panel {
-    min-height: 0;
-}
-
-.results {
-    height: 100%;
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 12px;
-}
-
-.table-viewport {
-    min-width: 0;
-    overflow: auto;
-}
-
-.pagination {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
+.searchPanel {
+    min-height: 150px;
 }
 
 </style>

@@ -7,8 +7,26 @@
     color: #fff;
 }
 
-.ako-search-form.ant-form-inline .ant-form-item {
-    margin: 0;
+/* Ako 的页面宽高已扣除 padding，抵消 Ant Layout 在这些容器上的 border-box。 */
+.ako-ant-layout > .ant-layout-content > .body,
+.ako-ant-layout > .ant-layout-content > .header > .tab,
+:where(.ako-ant-layout, .ako-ant-dialog) .bg-white.br4 > .pd10.hFull {
+    box-sizing: content-box;
+}
+
+.searchPanel .ako-ant-form.ant-form-inline .ant-form-item {
+    margin-inline-end: 32px;
+    margin-block-end: 18px;
+}
+
+.ako-ant-form.ant-form-horizontal .ant-form-item-row > .ant-form-item-control:only-child {
+    margin-inline-start: var(--ako-label-width, 0);
+}
+
+.searchPanel .btn > .ant-btn + .ant-btn,
+.ako-ant-form .ant-form-item-control-input-content > .ant-btn + .ant-btn,
+.ako-ant-actions-cell .ant-btn-link + .ant-btn-link {
+    margin-inline-start: 12px;
 }
 
 .ako-ant-table > .ant-spin-nested-loading {
@@ -18,7 +36,8 @@
         height: 100%;
 
         > .ant-table {
-            height: 100%;
+            /* Ant 会把外层的行内高度也传给这里，避免重复扣除分页的空间。 */
+            height: 100% !important;
 
             > .ant-table-container {
                 display: flex;
@@ -44,7 +63,11 @@
     white-space: nowrap;
 }
 
-.ako-row-actions .ant-btn-link {
+.ako-ant-actions-cell {
+    white-space: nowrap;
+}
+
+.ako-ant-actions-cell .ant-btn-link {
     padding-inline: 2px;
 }
 

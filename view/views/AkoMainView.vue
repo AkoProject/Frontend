@@ -135,32 +135,27 @@ function closeTab(item: MenuItem) {
 }
 .header{
     height: 56px;
-    background: #fff;
     box-shadow: 0 2px 7px 0 rgba(5, 34, 97, .1);
     position: relative;
     z-index: 2;
 }
 
 .body {
-    box-sizing: border-box;
-    height: calc(100% - 56px);
-    width: 100%;
+    height: calc(100% - 96px);
+    width: calc(100% - 40px);
     background: #f4f7f9;
     padding: 20px;
 }
 
 .tab {
-    box-sizing: border-box;
     border-radius: 4px;
     background-color: #fff;
-    height: 100%;
+    height: 40px;
     padding: 8px 24px;
-    width: 100%;
+    width: calc(100% - 48px);
 }
 .scrollbar-flex-content {
     display: flex;
-    align-items: center;
-    min-height: 100%;
 }
 
 .page {

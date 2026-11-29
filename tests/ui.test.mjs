@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import test, {after} from "node:test";
 import {JSDOM} from "jsdom";
@@ -9,6 +10,9 @@ const dom = new JSDOM('<!doctype html><body></body>', {
 })
 const {window} = dom
 const {document} = window
+const akoStyles = document.createElement('style')
+akoStyles.textContent = readFileSync(new URL('../dist/ako.css', import.meta.url), 'utf8')
+document.head.appendChild(akoStyles)
 window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
 window.matchMedia = media => ({media, matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}})
 const style = window.getComputedStyle.bind(window)
@@ -60,7 +64,7 @@ const student = {
     operateButtons: [],
     fields: [{
         id: 'name', name: '姓名', type: 'ako:text',
-        search: {component: 'default-entity-search-property-node', entries: [{component: 'default-entity-search-input-node', opt: 'eq'}]},
+        search: {component: 'default-entity-search-property-node', entries: [{component: 'default-entity-search-input-node', opt: 'eq', width: '180px'}]},
         edit: {propertyComponent: 'default-entity-edit-property-node', inputComponent: 'default-entity-edit-input-node',
             editable: true, require: true, validate: [
                 {require: true, message: '请填写姓名'}, {fetch: '/check-name', message: '该姓名已存在'}
@@ -101,6 +105,16 @@ for (const kit of kits) {
         const button = (root, label) => [...root.querySelectorAll('button')].find(it => it.textContent.trim().replace(/\s/g, '') === label)
         const {root} = view
         await until(() => root.querySelector('tbody')?.textContent.includes('乙'))
+        const searchPanel = root.querySelector('.searchPanel')
+        const filters = searchPanel.querySelector('.form')
+        const gap = searchPanel.nextElementSibling
+        assert.equal(style(searchPanel).minHeight, '150px')
+        assert.equal(style(filters).display, 'block')
+        assert.equal(filters.nextElementSibling, searchPanel.querySelector('.btn'))
+        assert.ok(searchPanel.querySelector('.btn').contains(button(root, '查询')))
+        assert.equal(filters.querySelector('input').closest('[style*="180px"]').style.width, '180px')
+        assert.equal(style(gap).height, '20px')
+        assert.equal(gap.nextElementSibling.style.height, 'calc(100% - 170px)')
         const nameCell = [...root.querySelectorAll('tbody td')].find(it => it.textContent.trim() === '乙')
         nameCell.click()
         nameCell.closest('tr').querySelector('input[type=checkbox]').click()
@@ -131,6 +145,7 @@ for (const kit of kits) {
         button(root, '新增').click()
         await until(() => document.querySelector('[role=dialog] input[placeholder="姓名"]'))
         const modal = document.querySelector('[role=dialog]')
+        assert.equal(modal.querySelector('form').style.width, '580px')
         button(modal, '保存').click()
         await until(() => modal.textContent.includes('请填写姓名'))
         assert.equal(saves.length, 0)
@@ -169,7 +184,7 @@ for (const kit of kits) {
         view.root.querySelector('.mapping-picker button').click()
         await until(() => [...document.querySelectorAll('[role=dialog] tbody')].some(it => it.textContent.includes('小明')))
         const select = [...document.querySelectorAll('[role=dialog] tbody button')].find(it => it.textContent.replace(/\s/g, '') === '选择')
-        assert.ok(select.closest('[role=dialog]').textContent.includes('选择学生'))
+        assert.equal(view.ako.dialogs.list.value.at(-1).style['min-width'], '1400px')
         select.click()
         await until(() => state.id === 19 && view.ako.dialogs.list.value.length === 0)
         assert.ok([...view.root.querySelectorAll('input')].some(it => it.value === '19:小明'))
@@ -228,7 +243,9 @@ test('Ant 表格保留固定列宽和数据列最小宽度', async t => {
     const body = view.root.querySelector('.ant-table-body')
     await until(() => body?.textContent.includes(row.name))
     const widths = [...body.querySelectorAll('col')].map(col => col.style.width)
-    assert.deepEqual(widths, ['55px', '', '20%', '100px'])
+    assert.deepEqual(widths.slice(0, 3), ['55px', '', '20%'])
+    assert.ok(!widths[3])
+    assert.equal([...body.querySelectorAll('td')].find(cell => cell.textContent === '编辑').style.minWidth, '100px')
     const value = [...body.querySelectorAll('td')].find(cell => cell.textContent === row.name)
     assert.equal(value.style.minWidth, '110px')
     const text = value.querySelector('.ako-ant-cell-value')

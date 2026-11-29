@@ -10,8 +10,7 @@ export interface LegacyMappingField {
 
 export function openMappingDialog(ako: Ako, model: DbModel, select: (row: {}) => void) {
     const dialog = ako.dialog({
-        title: `选择${model.name}`,
-        style: {width: 'min(1400px, calc(100% - 32px))', height: 'calc(100% - 200px)'},
+        style: {'min-width': '1400px', height: 'calc(100% - 200px)'},
         content: () => ako.createEntityView(model, row => {
             select(row)
             dialog.close()

@@ -75,7 +75,7 @@ function tableColumn(col: AkoTableColumn) {
     const cellStyle = minWidth ? () => ({style: {minWidth}}) : undefined
     return {
         key: col.key, dataIndex: col.field, title: col.label,
-        width: width ?? (col.fixed && !col.field ? minWidth : undefined),
+        width, className: col.fixed && !col.field ? 'ako-ant-actions-cell' : undefined,
         customCell: cellStyle, customHeaderCell: cellStyle,
         fixed: col.fixed, sorter: col.sortable, ellipsis: col.overflowTooltip,
         customRender: col.cell || col.overflowTooltip ? ({record, index, text}) => {
@@ -150,6 +150,8 @@ export const antDesignVueUi = defineAkoUi({
     Form: {
         render: ({inline, labelWidth, labelPosition, rules, ...props}, slots) => h(Form, {
             ...props, rules: formRules(rules, 'validator'), layout: inline ? 'inline' : 'horizontal',
+            class: [props.class, 'ako-ant-form'],
+            style: [props.style, {'--ako-label-width': labelWidth === 'auto' ? undefined : columnLength(labelWidth)}],
             labelAlign: labelPosition, labelCol: labelWidth ? {style: {width: labelWidth}} : undefined
         }, slots),
         validate: form => form.validateFields(),
@@ -178,7 +180,7 @@ export const antDesignVueUi = defineAkoUi({
     Menu: {render: ({items, active, onSelect}) => h(Menu, {
         mode: 'inline', theme: 'dark', selectedKeys: [active], items: items.map(menuItem), onClick: ({key}) => onSelect(key)
     })},
-    Container: {render: (props, slots) => h(Layout, {...props, hasSider: true}, slots)},
+    Container: {render: (props, slots) => h(Layout, {...props, class: [props.class, 'ako-ant-layout'], hasSider: true}, slots)},
     Aside: {component: Layout.Sider},
     Main: {component: Layout.Content},
     Scrollbar: {render: (props, slots) => h('div', {...props, style: [{overflow: 'auto'}, props.style]}, slots.default?.())},
