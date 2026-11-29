@@ -7,20 +7,20 @@
         "packages/*"
     ],
     "scripts": {
+        "postinstall": "node scripts/prepare.mjs",
         "dev": "vite",
-        "typecheck": "yarn workspace @ako-dev/ako-vue generate && vue-tsc --noEmit && tsc -p tsconfig.node.json --noEmit",
-        "build": "yarn typecheck && yarn workspaces run bundle",
+        "typecheck": "node scripts/build.mjs --typecheck",
+        "build": "node scripts/build.mjs",
+        "release": "node scripts/publish.mjs",
         "test": "yarn build && node --test tests/*.test.mjs"
     },
     "devDependencies": {
-        "@ako-dev/ako-antdv": "0.0.1-DEV15",
-        "@ako-dev/ako-element": "0.0.1-DEV15",
-        "@ako-dev/ako-vue": "0.0.1-DEV15",
         "@types/node": "^22.12.0",
         "@types/vue": "^2.0.0",
         "@vitejs/plugin-vue": "^6.0.1",
         "axios": "^1.7.9",
         "jsdom": "^25.0.1",
+        "semver": "~7.5.4",
         "typescript": "~5.9.3",
         "vite": "^7.3.1",
         "vite-plugin-dts": "^4.2.3",

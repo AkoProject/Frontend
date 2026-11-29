@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
-    "composite": true,
-    "tsBuildInfoFile": "./node_modules/.cache/ako-vite.tsbuildinfo",
+    "allowJs": true,
+    "noEmit": true,
     "target": "ES2022",
     "types": ["node"],
     "skipLibCheck": true,
@@ -12,6 +12,6 @@
   },
   "include": [
     "vite.config.ts",
-    "scripts/vite.package.ts"
+    "scripts/*.mjs"
   ]
 }

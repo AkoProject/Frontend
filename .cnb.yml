@@ -8,4 +8,4 @@ master:
         - name: build
           script: yarn build
         - name: publish
-          script: node scripts/publish.mjs
+          script: yarn release

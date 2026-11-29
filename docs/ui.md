@@ -59,7 +59,27 @@ export const ui = defineAkoUi({
 
 ### 工作区开发
 
-在仓库根目录运行 `yarn install --frozen-lockfile` 后，`yarn dev` 启动开发页面，`yarn build` 构建三个包，`yarn test` 构建并运行回归测试。单包可以用 `yarn workspace @ako-dev/ako-element build` 这样的命令构建，产物位于各包自己的 `dist/`。
+仓库根目录拥有 Vite、TypeScript 和构建生命周期。根程序从 Yarn 的 `workspaces` 读取包名、位置和依赖，按依赖顺序执行。各包的产物仍位于自己的 `dist/`。
+
+| 根目录命令 | 用途 |
+| --- | --- |
+| `yarn install --frozen-lockfile` | 安装依赖，生成编辑器和类型检查使用的工作区路径映射 |
+| `yarn dev` | 用工作区源码启动开发页面 |
+| `yarn typecheck` / `yarn build` | 全仓类型检查 / 检查并构建所有发布包 |
+| `yarn build @ako-dev/ako-element` | 只构建指定包及其工作区依赖，可以传入多个包名 |
+| `yarn build --dry-run` | 查看构建顺序 |
+| `yarn test` | 构建并运行工作区、发布包和 UI 回归测试 |
+| `yarn release --dry-run` | 本地打包并验证待发布文件，打印发布顺序，也可以传入目标包名 |
+
+`master` 的 CI 构建成功后执行 `yarn release`。发布沿运行时依赖、可选依赖和工作区内的 peer 依赖排序，构建还考虑开发依赖。私有工作区可以提供构建工具。发布预演和实际发布使用同一份计划，已发布且校验一致的 tarball 会跳过。
+
+### 增加适配器
+
+在 `packages/*` 下添加一个目录，放入 npm 的 `package.json` 和公共入口 `index.ts`。清单声明包名、版本、运行时依赖、Vue peer 和对外的 npm 入口。CSS 可以跟随适配器放在 `style.css`。包名取自清单，与目录名可以不同。
+
+安装依赖时会更新 TypeScript 路径，开发服务在启动时读取最新的源码别名。类型映射生成在 `node_modules/.cache/ako/workspaces.json`，浏览器端的编译选项统一写在根 `tsconfig.json`。
+
+普通适配器沿用根构建约定。需要兼容特定浏览器全局名时，在该包清单的 `akoBuild` 中填写 `umdName` 或 `umdGlobals`。默认 UMD 名取包短名的驼峰形式。UMD 复用工作区全局变量及 Vue、Axios、Day.js，其余无全局名的第三方模块随用随打包。Element 还在自己的 `commonJsPaths` 中声明了官方 CommonJS 入口。
 
 从旧入口迁移时，将 `@ako-dev/ako` 换为 `@ako-dev/ako-element`，将 `@ako-dev/ako/core` 换为 `@ako-dev/ako-vue`。原来的 `/element-plus` 和 `/ant-design-vue` 子入口分别对应两个适配包。只使用核心和自定义适配器时，显式引入 `@ako-dev/ako-vue/style.css`。
 

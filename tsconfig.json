@@ -1,4 +1,5 @@
 {
+    "extends": "./node_modules/.cache/ako/workspaces.json",
     "compilerOptions": {
         "target": "ES2020",
         "useDefineForClassFields": true,
@@ -14,11 +15,6 @@
         "skipLibCheck": true,
         /* Bundler mode */
         "moduleResolution": "bundler",
-        "paths": {
-            "@ako-dev/ako-vue": ["./packages/ako-vue/index.ts"],
-            "@ako-dev/ako-element": ["./packages/ako-element/index.ts"],
-            "@ako-dev/ako-antdv": ["./packages/ako-antdv/index.ts"]
-        },
         "allowImportingTsExtensions": true,
         "resolveJsonModule": true,
         "isolatedModules": true,
@@ -31,17 +27,5 @@
         "noFallthroughCasesInSwitch": false,
         "allowSyntheticDefaultImports": true
     },
-    "include": [
-        "src/**/*.ts",
-        "packages/*/index.ts",
-        "packages/*/src/**/*.ts",
-        "packages/*/src/**/*.vue",
-        "packages/*/view/**/*.vue"
-    ],
-    "exclude": ["**/dist", "**/node_modules"],
-    "references": [
-        {
-            "path": "./tsconfig.node.json"
-        }
-    ]
+    "exclude": ["**/dist", "**/node_modules"]
 }

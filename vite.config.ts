@@ -1,27 +1,21 @@
-import {fileURLToPath} from "node:url";
+import {resolve} from "node:path";
 import {defineConfig} from "vite";
-import vue from "@vitejs/plugin-vue";
+import {prepareProject} from "./scripts/prepare.mjs";
+import {vueConfig} from "./scripts/vite.mjs";
+import {readWorkspaces, sourceAliases} from "./scripts/workspaces.mjs";
 
-const packages = ['ako-vue', 'ako-element', 'ako-antdv']
-const source = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+const packages = readWorkspaces()
+prepareProject(packages)
+const assets = [...packages.values()].find(pkg => pkg.options.playgroundPublic)
 
 export default defineConfig({
-    plugins: [vue()],
-    publicDir: 'packages/ako-vue/public',
+    ...vueConfig(),
+    publicDir: assets ? resolve(assets.dir, assets.options.playgroundPublic) : 'public',
     resolve: {
         dedupe: ['vue'],
-        alias: [
-            {find: '@ako-dev/ako-vue/style.css', replacement: source('./packages/ako-vue/style/style.css')},
-            ...packages.map(name => ({
-                find: new RegExp('^@ako-dev/' + name + '$'),
-                replacement: source(`./packages/${name}/index.ts`)
-            }))
-        ]
-    },
-    esbuild: {
-        jsxFactory: 'h',
-        jsxFragment: 'Fragment',
-        jsxInject: "import { h, Fragment } from 'vue';"
+        alias: Object.entries(sourceAliases(packages)).map(([name, path]) => ({
+            find: new RegExp('^' + name.replace(/\W/g, '\\$&') + '$'), replacement: path
+        }))
     },
     server: {
         host: '0.0.0.0',

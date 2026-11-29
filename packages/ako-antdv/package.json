@@ -5,10 +5,8 @@
     "author": "IceCreamQAQ",
     "license": "AGPL-3.0-only",
     "type": "module",
-    "scripts": {
-        "typecheck": "vue-tsc --noEmit",
-        "bundle": "vite build --config ../../scripts/vite.package.ts && vite build --config ../../scripts/vite.package.ts --mode umd",
-        "build": "yarn typecheck && yarn bundle"
+    "akoBuild": {
+        "umdGlobals": {"ant-design-vue": "antd"}
     },
     "files": [
         "dist",

@@ -8,6 +8,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {createContext, runInContext} from "node:vm";
 import {build} from "vite";
+import {orderedPackages, readWorkspaces} from "../scripts/workspaces.mjs";
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const require = createRequire(import.meta.url)
@@ -16,40 +17,47 @@ const element = '@ako-dev/ako-element'
 const antdv = '@ako-dev/ako-antdv'
 const elementDeps = ['element-plus', '@element-plus/icons-vue']
 const antDeps = ['ant-design-vue', '@ant-design/icons-vue']
+const excludedUiDeps = new Map([[core, [...elementDeps, ...antDeps]], [element, antDeps], [antdv, elementDeps]])
 
-test('三个工作区的发布包可分别消费', async t => {
+test('每个发布工作区都可以从独立消费项目导入', async t => {
+    const workspaces = readWorkspaces()
+    const published = orderedPackages(workspaces, [], 'publish')
     const temp = mkdtempSync(join(tmpdir(), 'ako-packages-'))
     t.after(() => rmSync(temp, {recursive: true, force: true}))
     const packed = JSON.parse(execFileSync('npm', [
-        'pack', '--workspaces', '--json', '--ignore-scripts', '--pack-destination', temp, '--cache', join(temp, 'cache')
+        'pack', '--json', '--ignore-scripts', '--pack-destination', temp, '--cache', join(temp, 'cache'), ...published.map(pkg => pkg.dir)
     ], {cwd: root, encoding: 'utf8'}))
-    assert.deepEqual(packed.map(pkg => pkg.name).sort(), [core, element, antdv].sort())
+    assert.deepEqual(packed.map(pkg => pkg.name).sort(), published.map(pkg => pkg.name).sort())
 
-    for (const name of [core, element, antdv]) {
+    for (const {name} of published) {
         await t.test(name, async () => {
-            const dir = join(temp, 'consumer-' + name.split('/')[1])
+            const dir = join(temp, 'consumer-' + encodeURIComponent(name))
             const modules = join(dir, 'node_modules')
-            const included = name === core ? [core] : [core, name]
-            const deps = new Set(['vue'])
-            for (const pkg of packed.filter(it => included.includes(it.name))) {
-                const dest = join(modules, pkg.name)
+            const included = orderedPackages(workspaces, [name], 'publish')
+            for (const workspace of included) {
+                const pkg = packed.find(it => it.name === workspace.name)
+                const dest = join(modules, workspace.name)
                 mkdirSync(dest, {recursive: true})
                 execFileSync('tar', ['-xzf', join(temp, pkg.filename), '-C', dest, '--strip-components=1'])
                 const manifest = JSON.parse(readFileSync(join(dest, 'package.json'), 'utf8'))
                 const dependencies = Object.keys({...manifest.dependencies, ...manifest.peerDependencies})
-                assert.deepEqual(dependencies.filter(dep => dep.startsWith('@ako-dev/')), pkg.name === core ? [] : [core])
-                for (const dep of dependencies) {
-                    if (dep !== core) deps.add(dep)
+                assert.deepEqual(dependencies.filter(dep => workspaces.has(dep)).sort(), workspace.localRuntime)
+                const resolveFrom = createRequire(join(workspace.dir, 'package.json'))
+                for (const dep of dependencies.filter(dep => !workspaces.has(dep))) {
+                    const source = resolveFrom.resolve.paths(dep).map(path => join(path, dep)).find(existsSync)
+                    if (!source && (manifest.optionalDependencies?.[dep] || manifest.peerDependenciesMeta?.[dep]?.optional)) continue
+                    assert.ok(source, workspace.name + ': ' + dep)
+                    let link = join(modules, dep)
+                    if (existsSync(link) && realpathSync(link) !== realpathSync(source)) link = join(dest, 'node_modules', dep)
+                    if (!existsSync(link)) {
+                        mkdirSync(dirname(link), {recursive: true})
+                        symlinkSync(source, link, 'junction')
+                    }
                 }
                 assert.ok(existsSync(join(dest, 'dist/LICENSE')))
                 assert.ok(existsSync(join(dest, 'dist/ako.umd.js')))
             }
-            for (const dep of deps) {
-                const dest = join(modules, dep)
-                mkdirSync(dirname(dest), {recursive: true})
-                symlinkSync(join(root, 'node_modules', dep), dest, 'junction')
-            }
-            const forbidden = [...(name === element ? [] : elementDeps), ...(name === antdv ? [] : antDeps)]
+            const forbidden = excludedUiDeps.get(name) ?? []
             for (const dep of forbidden) assert.equal(existsSync(join(modules, dep)), false, dep)
 
             writeFileSync(join(dir, 'package.json'), JSON.stringify({name: 'ako-consumer', private: true, type: 'module'}))
@@ -57,9 +65,9 @@ test('三个工作区的发布包可分别消费', async t => {
                 target: 'ES2022', module: 'ESNext', moduleResolution: 'bundler', strict: true, noEmit: true, types: []
             }, files: ['entry.ts']}))
             const entry = join(dir, 'entry.ts')
-            const source = name === core
-                ? `import '${core}/style.css'; export {Ako, AkoEntityTablePanel} from '${core}'`
-                : `import {createApp} from 'vue'
+            let source = `export * from '${name}'`
+            if (name === core) source = `import '${core}/style.css'; export {Ako, AkoEntityTablePanel} from '${core}'`
+            if (name === element || name === antdv) source = `import {createApp} from 'vue'
 import {Ako, AkoApp} from '${name}'
 const ako = new Ako()
 export const app = createApp(AkoApp, {ako}).use(ako)`
@@ -71,8 +79,8 @@ export const app = createApp(AkoApp, {ako}).use(ako)`
             })
             const resolved = result.output.flatMap(chunk => Object.keys(chunk.modules ?? {}))
             for (const dep of forbidden) assert.ok(resolved.every(id => !id.includes('/' + dep + '/')), dep)
-            const css = result.output.find(file => file.fileName.endsWith('.css')).source
-            assert.match(css, /\.searchPanel\[/)
+            const css = result.output.filter(file => file.fileName.endsWith('.css')).map(file => file.source).join('\n')
+            if (excludedUiDeps.has(name)) assert.match(css, /\.searchPanel\[/)
             if (name === core) assert.doesNotMatch(css, /\.el-|\.ant-/)
             if (name === element) assert.match(css, /\.ako-menu \.el-/)
             if (name === antdv) assert.match(css, /\.ako-ant-table/)
