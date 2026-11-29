@@ -1,0 +1,37 @@
+{
+    "name": "@ako-dev/ako-element",
+    "version": "0.0.1-DEV15",
+    "description": "Ako 的 Element Plus 适配",
+    "author": "IceCreamQAQ",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "scripts": {
+        "typecheck": "vue-tsc --noEmit",
+        "bundle": "vite build --config ../../scripts/vite.package.ts && vite build --config ../../scripts/vite.package.ts --mode umd",
+        "build": "yarn typecheck && yarn bundle"
+    },
+    "files": [
+        "dist",
+        "style.css"
+    ],
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.js",
+    "types": "./dist/types/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/types/index.d.ts",
+            "import": "./dist/index.js",
+            "require": "./dist/index.cjs"
+        },
+        "./style.css": "./style.css",
+        "./dist/*": "./dist/*"
+    },
+    "dependencies": {
+        "@ako-dev/ako-vue": "0.0.1-DEV15",
+        "@element-plus/icons-vue": "^2.3.1",
+        "element-plus": "^2.6.0"
+    },
+    "peerDependencies": {
+        "vue": "^3.5.13"
+    }
+}

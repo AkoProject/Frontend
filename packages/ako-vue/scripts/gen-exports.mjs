@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 
+const root = path.resolve(import.meta.dirname, '..')
+
 /**
  * 递归读取指定目录下的所有文件（含子目录），返回相对路径数组
  * @param {string} dir 要读取的目录
@@ -44,22 +46,16 @@ function generateExports(fileList, options) {
     })
 }
 
-// === 执行导出生成 ===
-
-// src/index.ts
-const srcFiles = walk('./src', ['.ts', '.tsx'])
+const srcFiles = walk(path.join(root, 'src'), ['.ts', '.tsx'])
     .filter(f => !f.endsWith('index.ts'))
-    .filter(f => !f.endsWith('web.ts'))
-const viewFiles = walk('./view', ['.vue'])
+    .sort()
+const viewFiles = walk(path.join(root, 'view'), ['.vue']).sort()
 
 const lines = [
     ...generateExports(srcFiles, {fromPath: './src'}),
     ...generateExports(viewFiles, {fromPath: './view', defaultAs: true,})
 ]
-fs.writeFileSync('./export.ts', lines.join('\n') + '\n', 'utf8');
-
-
-// view/index.ts
-
-
-console.log('✅ 导出文件已生成');
+const content = lines.join('\n') + '\n'
+const entry = path.join(root, 'index.ts')
+if (!fs.existsSync(entry) || fs.readFileSync(entry, 'utf8') !== content)
+    fs.writeFileSync(entry, content, 'utf8')

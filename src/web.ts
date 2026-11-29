@@ -1,8 +1,6 @@
 import {createApp} from "vue";
-import {Ako} from "./ako.ts";
-import {elementPlusUi} from "../adapters/element-plus.ts";
-import AkoBootView from "../view/views/AkoBootView.vue";
+import {Ako, AkoBootView} from "@ako-dev/ako-element";
 
 createApp(AkoBootView)
-    .use(new Ako(), {baseUrl: "/api/ako/", ui: elementPlusUi})
+    .use(new Ako(), {baseUrl: "/api/ako/"})
     .mount("#app")

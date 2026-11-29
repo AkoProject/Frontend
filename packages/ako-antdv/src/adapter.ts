@@ -6,11 +6,9 @@ import {CloseOutlined, LockOutlined, MenuOutlined, SearchOutlined, UserOutlined}
 import zhCN from "ant-design-vue/es/locale/zh_CN";
 import {Component, defineComponent, h, PropType, ref, Slots, watch} from "vue";
 import dayjs from "dayjs";
-import {AkoTableColumn, AkoUiProps, defineAkoUi} from "../src/ui/adapter.ts";
-import type {MenuAble} from "../src/type/MenuAble.ts";
-import type {MenuGroup} from "../src/type/MenuGroup.ts";
-import {fieldRules, formRules} from "./rules.ts";
-import "@ako-dev/ako/ant-design-vue.css";
+import {defineAkoUi, fieldRules, formRules, type AkoTableColumn, type AkoUiProps, type MenuAble, type MenuGroup} from "@ako-dev/ako-vue";
+import "@ako-dev/ako-vue/style.css";
+import "@ako-dev/ako-antdv/style.css";
 
 const icons = {Menu: MenuOutlined, Search: SearchOutlined, Close: CloseOutlined, User: UserOutlined, Lock: LockOutlined}
 

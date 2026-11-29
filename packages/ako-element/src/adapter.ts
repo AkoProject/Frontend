@@ -5,13 +5,11 @@ import ElementPlus, {
 } from "element-plus";
 import * as icons from "@element-plus/icons-vue";
 import zhCn from "element-plus/es/locale/lang/zh-cn.mjs";
+import "@ako-dev/ako-vue/style.css";
 import "element-plus/dist/index.css";
-import "@ako-dev/ako/element-plus.css";
+import "@ako-dev/ako-element/style.css";
 import {cloneVNode, Component, getCurrentInstance, h, withDirectives} from "vue";
-import {defineAkoUi} from "../src/ui/adapter.ts";
-import {fieldRules, formRules} from "./rules.ts";
-import type {MenuGroup} from "../src/type/MenuGroup.ts";
-import type {MenuAble} from "../src/type/MenuAble.ts";
+import {defineAkoUi, fieldRules, formRules, type MenuAble, type MenuGroup} from "@ako-dev/ako-vue";
 
 function icon(name: string) {
     return icons[name] ?? icons[name.charAt(0).toUpperCase() + name.slice(1)]

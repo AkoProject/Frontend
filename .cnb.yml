@@ -4,8 +4,8 @@ master:
         image: node:23
       stages:
         - name: install dependencies
-          script: yarn install
+          script: yarn install --frozen-lockfile
         - name: build
           script: yarn build
         - name: publish
-          script: yarn publish --non-interactive --no-git-tag-version
+          script: node scripts/publish.mjs

@@ -1,4 +1,4 @@
-import type {AkoFieldRule} from "../src/ui/validation.ts";
+import type {AkoFieldRule} from "./validation.ts";
 
 export function fieldRules(rules?: AkoFieldRule | AkoFieldRule[], method: 'validator' | 'asyncValidator' = 'asyncValidator') {
     if (!rules) return undefined

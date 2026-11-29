@@ -11,7 +11,7 @@ const dom = new JSDOM('<!doctype html><body></body>', {
 const {window} = dom
 const {document} = window
 const akoStyles = document.createElement('style')
-akoStyles.textContent = readFileSync(new URL('../dist/ako.css', import.meta.url), 'utf8')
+akoStyles.textContent = readFileSync(new URL(import.meta.resolve('@ako-dev/ako-vue/style.css')), 'utf8')
 document.head.appendChild(akoStyles)
 window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
 window.matchMedia = media => ({media, matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}})
@@ -26,11 +26,11 @@ const bundle = await build({
     }}
 })
 window.eval(bundle[0].output.find(it => it.type === 'chunk').code + '\nwindow.AkoTest = AkoTest')
-const {vue, core, Ako, antDesignVueUi, http} = window.AkoTest
+const {vue, core, Ako, AntAko, antDesignVueUi, http} = window.AkoTest
 const {createApp, defineComponent, h, inject, nextTick, reactive, shallowRef} = vue
 const kits = [
     {name: 'Element Plus', create: () => new Ako(), toast: '.el-message__content', sort: '.caret-wrapper', close: '.el-dialog__headerbtn'},
-    {name: 'Ant Design Vue', create: () => new core.Ako(), ui: antDesignVueUi, toast: '.ant-message-notice-content',
+    {name: 'Ant Design Vue', create: () => new AntAko(), toast: '.ant-message-notice-content',
         sort: '.ant-table-column-sorters', close: '.ant-modal-close'}
 ]
 
@@ -263,7 +263,7 @@ test('自定义 Input 创建函数接收字段 v-model、属性和插槽', async
         ])
     }}})
     const data = reactive({text: '初始值'})
-    const view = mount({...kits[1], ui}, ako => [
+    const view = mount({...kits[1], create: () => new core.Ako(), ui}, ako => [
         h(ako.findTypeProvider('ako:text').search, {field: {name: '备注'}, modelValue: data.text,
             'onUpdate:modelValue': text => data.text = text}),
         h(core.AkoCustomComponentInput, {'model-value': data.text}, {append: () => h('b', '附加项')})
