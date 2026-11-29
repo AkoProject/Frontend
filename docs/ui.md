@@ -64,12 +64,17 @@ export const ui = defineAkoUi({
 | 根目录命令 | 用途 |
 | --- | --- |
 | `yarn install --frozen-lockfile` | 安装依赖，生成编辑器和类型检查使用的工作区路径映射 |
+| `yarn generate` | 同步所有启用全量导出的包入口。传入包名可以限定到该包及其工作区依赖 |
 | `yarn dev` | 用工作区源码启动开发页面 |
 | `yarn typecheck` / `yarn build` | 全仓类型检查 / 检查并构建所有发布包 |
 | `yarn build @ako-dev/ako-element` | 只构建指定包及其工作区依赖，可以传入多个包名 |
 | `yarn build --dry-run` | 查看构建顺序 |
 | `yarn test` | 构建并运行工作区、发布包和 UI 回归测试 |
 | `yarn release --dry-run` | 本地打包并验证待发布文件，打印发布顺序，也可以传入目标包名 |
+
+`ako-vue` 在自己的 `package.json` 中设置了 `"akoBuild": {"generateExports": true}`。根脚本递归扫描包内的 `src/` 和 `view/`，把 TypeScript 源文件（`.ts`、`.tsx`）的命名导出和以文件名命名的 Vue 视图写入包根的 `index.ts`。扫描时跳过 `index.ts`、`.d.ts` 和 `src/` 内部使用的 Vue 组件。开发服务运行期间增删或重命名公开文件后，可以运行 `yarn generate`，把入口变更和源码一起提交。安装依赖、启动开发服务、类型检查和构建时也会自动同步。
+
+两个适配器的 `index.ts` 通过 `export * from "@ako-dev/ako-vue"` 转出核心 API，并显式导出各自的 UI 和预置该 UI 的 `Ako`。新适配器可以沿用这个入口写法。
 
 `master` 的 CI 构建成功后执行 `yarn release`。发布沿运行时依赖、可选依赖和工作区内的 peer 依赖排序，构建还考虑开发依赖。私有工作区可以提供构建工具。发布预演和实际发布使用同一份计划，已发布且校验一致的 tarball 会跳过。
 

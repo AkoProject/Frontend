@@ -1,21 +1,11 @@
-import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from "node:fs";
-import {dirname, join, resolve} from "node:path";
+import {join, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
-import {entryContent} from "./gen-exports.mjs";
+import {generateExports} from "./gen-exports.mjs";
 import {projectRoot, readWorkspaces, sourceAliases} from "./workspaces.mjs";
-
-function writeGenerated(file, content) {
-    if (existsSync(file) && readFileSync(file, 'utf8') === content) return
-    mkdirSync(dirname(file), {recursive: true})
-    const temp = file + '.' + process.pid
-    writeFileSync(temp, content)
-    renameSync(temp, file)
-}
+import {writeGenerated} from "./write-generated.mjs";
 
 export function prepareProject(packages, entries = packages.values()) {
-    for (const pkg of entries) {
-        if (pkg.options.generateExports) writeGenerated(pkg.entry, entryContent(pkg.dir))
-    }
+    generateExports(entries)
     // 编辑器、vue-tsc 和声明生成共用同一份源码映射。
     const paths = Object.fromEntries(Object.entries(sourceAliases(packages)).map(([name, path]) => [name, [path]]))
     const include = [join(projectRoot, 'src/**/*'), ...Array.from(packages.values(), pkg => join(pkg.dir, '**/*'))]

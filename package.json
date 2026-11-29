@@ -8,6 +8,7 @@
     ],
     "scripts": {
         "postinstall": "node scripts/prepare.mjs",
+        "generate": "node scripts/gen-exports.mjs",
         "dev": "vite",
         "typecheck": "node scripts/build.mjs --typecheck",
         "build": "node scripts/build.mjs",
