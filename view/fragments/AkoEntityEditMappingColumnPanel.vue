@@ -17,7 +17,7 @@ import {AkoCustomComponentButton, AkoCustomComponentInput} from "../../src/ui/co
 import {inject, ref, VNode, watch} from "vue";
 import {AkoSymbol} from "../../src/ako.ts";
 import {enumMapOf} from "../../src/fun/enum.ts";
-import {findEnumMappingEntity, findMappingEntity, LegacyMappingField} from "../../src/fun/mappings.ts";
+import {findEnumMappingEntity, findMappingEntity, LegacyMappingField, openMappingDialog} from "../../src/fun/mappings.ts";
 import {EditModel} from "../../src/type/model/edit/EditModel.ts";
 import {EditField} from "../../src/type/model/edit/EditField.ts";
 
@@ -68,13 +68,9 @@ function openDialog() {
 function ofDialog(content: string) {
     const [mappingModelId, mappingFieldId, mappingDisplayId] = content.split('|')
     const mappingModel = ako.models.find(model => model.id === mappingModelId)
-    const d = ako.dialog({
-        style: {'min-width': '1400px', height: 'calc(100% - 200px)'},
-        content: () => ako.createEntityView(mappingModel, data => {
-            inputValue.value = data[mappingFieldId] + ':' + data[mappingDisplayId]
-            modelValue.value = data[mappingFieldId]
-            d.close()
-        })
+    openMappingDialog(ako, mappingModel, data => {
+        inputValue.value = data[mappingFieldId] + ':' + data[mappingDisplayId]
+        modelValue.value = data[mappingFieldId]
     })
 }
 

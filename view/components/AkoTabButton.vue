@@ -22,6 +22,8 @@ function onClose(e: MouseEvent) {
 
 
 .TabButton {
+    box-sizing: border-box;
+    height: 40px;
     padding: 10px 24px;
     border-radius: 4px;
     font-size: 14px;

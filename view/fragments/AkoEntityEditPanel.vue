@@ -1,5 +1,5 @@
 <template>
-    <AkoCustomComponentForm label-width="120px" style="width: 580px" :ref="setForm" :model="data">
+    <AkoCustomComponentForm label-width="120px" style="width: 100%" :ref="setForm" :model="data">
         <template v-for="field in fields">
             <component
                 v-if="field.edit"
@@ -13,15 +13,15 @@
             />
         </template>
 
-        <AkoCustomComponentFormItem>
+        <div class="ako-edit-actions">
             <AkoCustomComponentButton type="primary" @click="save">保存</AkoCustomComponentButton>
             <AkoCustomComponentButton @click="emits('close')">取消</AkoCustomComponentButton>
-        </AkoCustomComponentFormItem>
+        </div>
     </AkoCustomComponentForm>
 </template>
 
 <script setup lang="ts">
-import {AkoCustomComponentButton, AkoCustomComponentForm, AkoCustomComponentFormItem} from "../../src/ui/components.ts";
+import {AkoCustomComponentButton, AkoCustomComponentForm} from "../../src/ui/components.ts";
 import {AkoFormHandle, AkoValidationError} from "../../src/ui/adapter.ts";
 import {inject, ref, shallowRef} from "vue";
 import {AkoSymbol} from "../../src/ako.ts";
@@ -62,5 +62,9 @@ async function save() {
 </script>
 
 <style scoped>
-
+.ako-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
 </style>

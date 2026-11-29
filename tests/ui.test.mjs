@@ -101,9 +101,9 @@ for (const kit of kits) {
         const button = (root, label) => [...root.querySelectorAll('button')].find(it => it.textContent.trim().replace(/\s/g, '') === label)
         const {root} = view
         await until(() => root.querySelector('tbody')?.textContent.includes('乙'))
-        const row = root.querySelector('tbody tr')
-        row.querySelector('td:nth-child(2)').click()
-        row.querySelector('input[type=checkbox]').click()
+        const nameCell = [...root.querySelectorAll('tbody td')].find(it => it.textContent.trim() === '乙')
+        nameCell.click()
+        nameCell.closest('tr').querySelector('input[type=checkbox]').click()
         await nextTick()
         button(root, '应用选择').click()
         await until(() => selections.length === 1)
@@ -169,6 +169,7 @@ for (const kit of kits) {
         view.root.querySelector('.mapping-picker button').click()
         await until(() => [...document.querySelectorAll('[role=dialog] tbody')].some(it => it.textContent.includes('小明')))
         const select = [...document.querySelectorAll('[role=dialog] tbody button')].find(it => it.textContent.replace(/\s/g, '') === '选择')
+        assert.ok(select.closest('[role=dialog]').textContent.includes('选择学生'))
         select.click()
         await until(() => state.id === 19 && view.ako.dialogs.list.value.length === 0)
         assert.ok([...view.root.querySelectorAll('input')].some(it => it.value === '19:小明'))
@@ -213,6 +214,28 @@ for (const kit of kits) {
         assert.deepEqual(logins, [['admin', 'pass']])
     })
 }
+
+test('Ant 表格保留固定列宽和数据列最小宽度', async t => {
+    const row = {id: 1, name: '很长的字段内容'.repeat(20), code: 'A'}
+    const view = mount(kits[1], () => h(core.AkoCustomComponentTable, {data: [row]}, {default: () => [
+        h(core.AkoCustomComponentTableColumn, {type: 'selection', width: '55'}),
+        h(core.AkoCustomComponentTableColumn, {prop: 'name', minWidth: 110, showOverflowTooltip: true}),
+        h(core.AkoCustomComponentTableColumn, {prop: 'code', width: '20%'}),
+        h(core.AkoCustomComponentTableColumn, {label: '操作', fixed: 'right', minWidth: '100'}, {default: () => '编辑'})
+    ]}))
+    t.after(view.unmount)
+
+    const body = view.root.querySelector('.ant-table-body')
+    await until(() => body?.textContent.includes(row.name))
+    const widths = [...body.querySelectorAll('col')].map(col => col.style.width)
+    assert.deepEqual(widths, ['55px', '', '20%', '100px'])
+    const value = [...body.querySelectorAll('td')].find(cell => cell.textContent === row.name)
+    assert.equal(value.style.minWidth, '110px')
+    const text = value.querySelector('.ako-ant-cell-value')
+    Object.defineProperties(text, {clientWidth: {value: 110}, scrollWidth: {get: () => text.textContent.length * 14}})
+    text.dispatchEvent(new window.MouseEvent('mouseenter'))
+    assert.equal(text.title, row.name)
+})
 
 test('自定义 Input 创建函数接收字段 v-model、属性和插槽', async t => {
     const ui = core.defineAkoUi({...antDesignVueUi, Input: {render(props, slots) {

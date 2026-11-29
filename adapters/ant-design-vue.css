@@ -7,6 +7,63 @@
     color: #fff;
 }
 
+.ako-search-form.ant-form-inline .ant-form-item {
+    margin: 0;
+}
+
+.ako-ant-table > .ant-spin-nested-loading {
+    height: 100%;
+
+    > .ant-spin-container {
+        height: 100%;
+
+        > .ant-table {
+            height: 100%;
+
+            > .ant-table-container {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+                min-height: 0;
+
+                > .ant-table-header { flex: none; }
+                > .ant-table-body { min-height: 0; }
+            }
+        }
+    }
+}
+
+.ako-ant-table .ant-table-selection-column {
+    min-width: var(--ako-selection-width, auto);
+}
+
+.ako-ant-cell-value {
+    contain: inline-size;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ako-row-actions .ant-btn-link {
+    padding-inline: 2px;
+}
+
+.ako-ant-dialog > .ant-modal-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ako-ant-dialog > .ant-modal-content > .ant-modal-header {
+    flex: none;
+}
+
+.ako-ant-dialog > .ant-modal-content > .ant-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
 .ako-ant-table .ako-stripe-row > td {
     background: #fafafa;
 }

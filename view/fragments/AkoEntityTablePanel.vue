@@ -32,34 +32,38 @@
 
         <AkoCustomComponentTableColumn v-if="prop.viewMode === 'search'" fixed="right" label="操作" min-width="50">
             <template #default="scope">
-                <AkoCustomComponentButton link type="primary" size="small" @click="prop.selectFun(scope.row)">选择</AkoCustomComponentButton>
+                <span class="ako-row-actions">
+                    <AkoCustomComponentButton link type="primary" size="small" @click="prop.selectFun(scope.row)">选择</AkoCustomComponentButton>
+                </span>
             </template>
         </AkoCustomComponentTableColumn>
         <AkoCustomComponentTableColumn v-else-if="model.operateButtons.length" fixed="right" label="操作" min-width="100">
             <template #default="scope">
-                <template v-for="button in buttons">
-                    <component
-                        v-if="button.component"
-                        :is="ako.findComponent(button.component)"
-                        :model="model"
-                        :page="page"
-                        :row="scope.row"
-                        @search="searchFun"
-                        @edit="editFun"
-                    />
-                    <AkoCustomComponentPopconfirm
-                        v-else-if="button.reconfirm"
-                        :title="button.reconfirm"
-                        @confirm="callButton(button, scope.row)"
-                    >
-                        <template #reference>
-                            <AkoCustomComponentButton link :type="button.type" size="small">{{ button.name }}</AkoCustomComponentButton>
-                        </template>
-                    </AkoCustomComponentPopconfirm>
-                    <AkoCustomComponentButton v-else link :type="button.type" size="small" @click="callButton(button, scope.row)">
-                        {{ button.name }}
-                    </AkoCustomComponentButton>
-                </template>
+                <div class="ako-row-actions">
+                    <template v-for="button in buttons">
+                        <component
+                            v-if="button.component"
+                            :is="ako.findComponent(button.component)"
+                            :model="model"
+                            :page="page"
+                            :row="scope.row"
+                            @search="searchFun"
+                            @edit="editFun"
+                        />
+                        <AkoCustomComponentPopconfirm
+                            v-else-if="button.reconfirm"
+                            :title="button.reconfirm"
+                            @confirm="callButton(button, scope.row)"
+                        >
+                            <template #reference>
+                                <AkoCustomComponentButton link :type="button.type" size="small">{{ button.name }}</AkoCustomComponentButton>
+                            </template>
+                        </AkoCustomComponentPopconfirm>
+                        <AkoCustomComponentButton v-else link :type="button.type" size="small" @click="callButton(button, scope.row)">
+                            {{ button.name }}
+                        </AkoCustomComponentButton>
+                    </template>
+                </div>
             </template>
         </AkoCustomComponentTableColumn>
     </AkoCustomComponentTable>
@@ -134,5 +138,10 @@ async function callButton(button: ProButton, entity: {}) {
 </script>
 
 <style scoped>
-
+.ako-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
 </style>

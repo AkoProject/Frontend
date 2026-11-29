@@ -57,6 +57,34 @@ function picker(component: Component, props: AkoUiProps) {
     })
 }
 
+function columnLength(value?: string | number) {
+    if (value == null) return undefined
+    const length = String(value).trim()
+    return /^\d+(\.\d+)?$/.test(length) ? length + 'px' : length
+}
+
+function showOverflowTitle(event: MouseEvent) {
+    const cell = event.currentTarget as HTMLElement
+    if (cell.scrollWidth > cell.clientWidth) cell.title = cell.textContent.trim()
+    else cell.removeAttribute('title')
+}
+
+function tableColumn(col: AkoTableColumn) {
+    const width = columnLength(col.width)
+    const minWidth = columnLength(col.minWidth ?? col.width ?? (col.field ? 80 : undefined))
+    const cellStyle = minWidth ? () => ({style: {minWidth}}) : undefined
+    return {
+        key: col.key, dataIndex: col.field, title: col.label,
+        width: width ?? (col.fixed && !col.field ? minWidth : undefined),
+        customCell: cellStyle, customHeaderCell: cellStyle,
+        fixed: col.fixed, sorter: col.sortable, ellipsis: col.overflowTooltip,
+        customRender: col.cell || col.overflowTooltip ? ({record, index, text}) => {
+            const content = col.cell ? col.cell({row: record, $index: index}) : text
+            return col.overflowTooltip ? h('div', {class: 'ako-ant-cell-value', onMouseenter: showOverflowTitle}, content) : content
+        } : undefined
+    }
+}
+
 const AntTable = defineComponent({
     inheritAttrs: false,
     props: {
@@ -77,16 +105,15 @@ const AntTable = defineComponent({
         return () => {
             const {stripe, highlightCurrentRow, ...rest} = attrs
             const selection = props.columns.find(it => it.type === 'selection')
-            const columns = props.columns.filter(it => it !== selection).map(col => ({
-                key: col.key, dataIndex: col.field, title: col.label, width: col.width ?? col.minWidth,
-                fixed: col.fixed, sorter: col.sortable, ellipsis: col.overflowTooltip,
-                customRender: col.cell ? ({record, index}) => col.cell({row: record, $index: index}) : undefined
-            }))
+            const selectionWidth = columnLength(selection?.width)
+            const columns = props.columns.filter(it => it !== selection).map(tableColumn)
             return h(Table, {
-                ...rest, class: [rest.class, 'ako-ant-table'], dataSource: props.data, rowKey: props.rowKey,
-                columns, pagination: false, scroll: columns.some(it => it.fixed) ? {x: 'max-content'} : undefined,
+                size: 'small', tableLayout: 'auto', scroll: {x: '100%', y: '100%'},
+                ...rest, class: [rest.class, 'ako-ant-table'], style: [rest.style, {'--ako-selection-width': selectionWidth}],
+                dataSource: props.data, rowKey: props.rowKey,
+                columns, pagination: false,
                 rowSelection: selection ? {
-                    selectedRowKeys: checked.value, columnWidth: selection.width,
+                    selectedRowKeys: checked.value, columnWidth: selectionWidth,
                     onChange: (keys, rows) => {
                         checked.value = keys
                         emit('selection-change', rows)
@@ -142,7 +169,8 @@ export const antDesignVueUi = defineAkoUi({
         })
     }},
     Dialog: {render: ({open, showClose, onRequestClose, onAfterClose, ...props}, slots) => h(Modal, {
-        ...props, open, closable: showClose, footer: null, onCancel: onRequestClose, afterClose: onAfterClose
+        ...props, class: [props.class, 'ako-ant-dialog'], open, closable: showClose,
+        footer: null, onCancel: onRequestClose, afterClose: onAfterClose
     }, slots)},
     Popconfirm: {render: (props, slots) => h(Popconfirm, props, {default: slots.reference})},
     Tooltip: {render: ({content, ...props}, slots) => h(Tooltip, {...props, title: content}, slots)},

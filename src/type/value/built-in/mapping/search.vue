@@ -11,6 +11,7 @@ import {AkoCustomComponentButton, AkoCustomComponentInput} from "../../../../ui/
 import {computed, inject, ref} from "vue";
 import {MappingOptions} from "./options.ts";
 import {AkoSymbol} from "../../../../ako.ts";
+import {openMappingDialog} from "../../../../fun/mappings.ts";
 
 const {options, information, data} = defineProps<{
     options: MappingOptions,
@@ -26,13 +27,10 @@ const input = ref(information?.[mapping.value.model]?.find(it => it[mapping.valu
 const ako = inject(AkoSymbol)
 
 function openDialog() {
-    const d = ako.dialog({
-        style: {'min-width': '1400px', height: 'calc(100% - 200px)'},
-        content: () => ako.createEntityView(ako.models.find(it => it.id == mapping.value.model), data => {
-            input.value = data[mapping.value.field] + ':' + data[mapping.value.display]
-            model.value = data[mapping.value.field]
-            d.close()
-        })
+    const target = mapping.value
+    openMappingDialog(ako, ako.models.find(it => it.id == target.model), row => {
+        input.value = row[target.field] + ':' + row[target.display]
+        model.value = row[target.field]
     })
 }
 </script>
