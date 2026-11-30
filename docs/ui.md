@@ -1,6 +1,6 @@
 # 组件库适配
 
-`@ako-dev/ako-vue` 提供 Ako 核心、共用视图和组件库接口。Element Plus、Ant Design Vue、Naive UI 和 TDesign Vue Next 各有一个工作区包，应用安装使用的适配包和 Vue 3 即可。适配包会引入核心、对应的组件库、图标和样式。
+`@ako-dev/ako-vue` 提供 Ako 核心、共用视图和组件库接口。Element Plus、Ant Design Vue、Naive UI、TDesign Vue Next 和 Arco Design Vue 各有一个工作区包，应用安装使用的适配包和 Vue 3 即可。适配包会引入核心、对应的组件库、图标和样式。
 
 面板尺寸、筛选区和按钮的排版由 Ako 的共用视图决定。切换适配器时沿用这些设置，字段宽度继续使用模型中的配置。
 
@@ -30,12 +30,13 @@ import {Ako, AkoBootView} from "@ako-dev/ako-antdv";
 createApp(AkoBootView).use(new Ako(), {baseUrl: "/api/ako/"}).mount("#app")
 ```
 
-### Naive UI 和 TDesign Vue Next
+### Naive UI、TDesign Vue Next 和 Arco Design Vue
 
 | 组件库 | 安装 | 默认适配对象 |
 | --- | --- | --- |
 | Naive UI | `yarn add @ako-dev/ako-naive vue@^3.5.13` | `naiveUi` |
 | TDesign Vue Next | `yarn add @ako-dev/ako-tdesign vue@^3.5.13` | `tdesignUi` |
+| Arco Design Vue | `yarn add @ako-dev/ako-arco vue@^3.5.13` | `arcoUi` |
 
 ```ts
 import {createApp} from "vue";
@@ -44,11 +45,11 @@ import {Ako, AkoBootView} from "@ako-dev/ako-naive";
 createApp(AkoBootView).use(new Ako(), {baseUrl: "/api/ako/"}).mount("#app")
 ```
 
-使用 TDesign 时从 `@ako-dev/ako-tdesign` 导入同样的 `Ako` 和 `AkoBootView`。
+使用 TDesign 或 Arco 时，从表中对应的包导入同样的 `Ako` 和 `AkoBootView`。
 
 ### 替换控件
 
-适配包也导出 `elementPlusUi`、`antDesignVueUi`、`naiveUi` 或 `tdesignUi`，可以通过 `AkoOptions.ui` 给每个实例选择实现。用 `defineAkoUi` 注册符合 Ako 接口的 Vue 组件，或提供返回 VNode 的 `render` 函数。函数接收当前属性、事件监听器和 Vue 插槽。
+适配包也导出 `elementPlusUi`、`antDesignVueUi`、`naiveUi`、`tdesignUi` 或 `arcoUi`，可以通过 `AkoOptions.ui` 给每个实例选择实现。用 `defineAkoUi` 注册符合 Ako 接口的 Vue 组件，或提供返回 VNode 的 `render` 函数。函数接收当前属性、事件监听器和 Vue 插槽。
 
 ```ts
 import {h} from "vue";
@@ -68,6 +69,7 @@ export const ui = defineAkoUi({
 
 - `AkoCustomComponentTableColumn` 声明的字段、宽度和作用域插槽会传给 `Table`。适配器上报当前行、勾选的行对象，以及 `{field, order}` 排序变更。取消排序时 `order` 为 `null`。
 - `AkoFormHandle.validate()` 成功返回 `true`，字段校验失败时抛出带有 `fields` 的 `AkoValidationError`。兼容的 `validate(callback)` 向回调传入布尔值和字段错误。
+- Arco 按字段设置校验时机。同一字段混用 `blur` 和 `change` 时，两种事件都会触发该字段的整组规则，错误信息取该字段的第一条校验错误。
 - 业务函数通过 `ako.ui.message.success(text)` 和 `ako.ui.message.error(text)` 显示提示。自定义适配器的 `setupMessage()` 可以同时返回消息宿主的 `renderHost`。
 - `ako.dialog({title, content})` 接受 VNode 或 VNode 创建函数，返回带 `close()` 的句柄。弹窗内容可以发出 `title` 和 `close` 事件。单实例项目也可以继续调用导出的 `dialog()`。
 
@@ -104,4 +106,4 @@ export const ui = defineAkoUi({
 
 从旧入口迁移时，将 `@ako-dev/ako` 换为 `@ako-dev/ako-element`，将 `@ako-dev/ako/core` 换为 `@ako-dev/ako-vue`。原来的 `/element-plus` 和 `/ant-design-vue` 子入口分别对应两个适配包。只使用核心和自定义适配器时，显式引入 `@ako-dev/ako-vue/style.css`。
 
-直接使用浏览器脚本时，先加载 Vue、Axios、Day.js 和核心包的 `dist/ako.umd.js`，再加载对应组件库的浏览器依赖和适配包的 `dist/ako.umd.js`。核心包的全局变量为 `akoVue`，四个适配包分别为 `ako`（Element）、`akoAntdv`、`akoNaive` 和 `akoTdesign`。Naive UI 和 TDesign Vue Next 的浏览器包分别提供 `naive` 和 `TDesign`。通过 `<link>` 加载核心包的 `dist/style.css`、适配包的 `style.css` 以及组件库所需的样式。TDesign Vue Next 使用 `tdesign-vue-next/dist/tdesign.css`。
+直接使用浏览器脚本时，先加载 Vue、Axios、Day.js 和核心包的 `dist/ako.umd.js`，再加载对应组件库的浏览器依赖和适配包的 `dist/ako.umd.js`。核心包的全局变量为 `akoVue`，五个适配包分别为 `ako`（Element）、`akoAntdv`、`akoNaive`、`akoTdesign` 和 `akoArco`。Naive UI、TDesign Vue Next 和 Arco Design Vue 的浏览器包分别提供 `naive`、`TDesign` 和 `ArcoVue`。通过 `<link>` 加载核心包的 `dist/style.css`、适配包的 `style.css` 以及组件库所需的样式。TDesign 使用 `tdesign-vue-next/dist/tdesign.css`，Arco 使用 `@arco-design/web-vue/dist/arco.css`。

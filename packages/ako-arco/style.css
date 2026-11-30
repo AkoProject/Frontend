@@ -1,0 +1,59 @@
+.ako-arco-layout > .arco-layout-content {
+    min-width: 0;
+}
+
+.ako-arco-layout > .arco-layout-content > .body,
+.ako-arco-layout .header > .tab,
+:where(.ako-arco-layout, .ako-arco-dialog) .bg-white.br4 > .pd10.hFull {
+    box-sizing: content-box;
+}
+
+.ako-menu .arco-menu {
+    background: transparent;
+}
+
+.ako-login .ako-arco-form .arco-input-wrapper {
+    background: rgba(255, 255, 255, .1);
+}
+
+.ako-login .ako-arco-form .arco-input {
+    color: #fff;
+}
+
+.searchPanel .ako-arco-form.arco-form-layout-inline .arco-form-item {
+    margin-inline-end: 32px;
+    margin-block-end: 18px;
+}
+
+.ako-arco-form.arco-form-layout-inline .arco-form-item-label {
+    white-space: nowrap;
+}
+
+.searchPanel .btn > .arco-btn + .arco-btn,
+.ako-arco-form .arco-form-item-content > .arco-btn + .arco-btn {
+    margin-inline-start: 12px;
+}
+
+/* 表头与表体各自排版，用列宽和最小宽度计算两者，单元格里的长文本交给省略提示。 */
+.ako-arco-table .arco-table-element {
+    table-layout: auto;
+}
+
+.ako-arco-table .arco-table-cell {
+    contain: inline-size;
+}
+
+.ako-arco-table .ako-current-row > td {
+    background-color: var(--color-primary-light-1);
+}
+
+.ako-arco-dialog.arco-modal {
+    display: inline-flex;
+    flex-direction: column;
+}
+
+.ako-arco-dialog > .arco-modal-body {
+    min-height: 0;
+    overflow: auto;
+    flex: 1 1 auto;
+}

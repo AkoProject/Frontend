@@ -26,8 +26,10 @@ const bundle = await build({
     }}
 })
 window.eval(bundle[0].output.find(it => it.type === 'chunk').code + '\nwindow.AkoTest = AkoTest')
-const {vue, core, Ako, AntAko, NaiveAko, TDesignAko, antDesignVueUi, http} = window.AkoTest
+const {vue, core, Ako, AntAko, NaiveAko, TDesignAko, ArcoAko, antDesignVueUi, http} = window.AkoTest
 const {createApp, defineComponent, h, inject, nextTick, reactive, shallowRef} = vue
+const arco = {name: 'Arco Design Vue', create: () => new ArcoAko(), toast: '.arco-message-content', sort: '.arco-table-cell-with-sorter',
+    close: '.arco-modal-close-btn', confirm: '.arco-popconfirm-footer .arco-btn-primary', next: '.arco-pagination-item-next'}
 const kits = [
     {name: 'Element Plus', create: () => new Ako(), toast: '.el-message__content', sort: '.caret-wrapper', close: '.el-dialog__headerbtn',
         confirm: '.el-popconfirm .el-button--primary', next: '.btn-next'},
@@ -36,7 +38,8 @@ const kits = [
     {name: 'Naive UI', create: () => new NaiveAko(), toast: '.n-message__content', sort: '.n-data-table-th--sortable', orders: ['desc', 'asc', undefined],
         close: '.n-card-header__close', confirm: '.n-popconfirm__panel .n-button--primary-type', next: '.n-pagination-item--button'},
     {name: 'TDesign', create: () => new TDesignAko(), toast: '.t-message', sort: '.t-table-sort-asc', sortDesc: '.t-table-sort-desc',
-        close: '.t-dialog__close', confirm: '.t-popconfirm__buttons .t-button--theme-primary', next: '.t-pagination__btn-next'}
+        close: '.t-dialog__close', confirm: '.t-popconfirm__buttons .t-button--theme-primary', next: '.t-pagination__btn-next'},
+    arco
 ]
 
 async function until(check) {
@@ -294,6 +297,55 @@ for (const kit of kits.slice(2)) {
         assert.equal(checked.length, 0)
     })
 }
+
+test('Arco 接受零时间戳，修改时间保留日期，清空回传 null', async t => {
+    const state = reactive({date: '0', time: String(new Date(2024, 3, 8, 13, 15).getTime()), formatted: '162030'})
+    const view = mount(arco, () => [
+        h(core.AkoCustomComponentDatePicker, {modelValue: state.date, valueFormat: 'x', clearable: true,
+            'onUpdate:modelValue': value => state.date = value}),
+        h(core.AkoCustomComponentTimePicker, {modelValue: state.time, valueFormat: 'x', clearable: true,
+            'onUpdate:modelValue': value => state.time = value}),
+        h(core.AkoCustomComponentTimePicker, {modelValue: state.formatted, valueFormat: 'HHmmss', format: 'HH:mm', clearable: true,
+            'onUpdate:modelValue': value => state.formatted = value})
+    ])
+    t.after(view.unmount)
+    const [date, time, formatted] = view.root.querySelectorAll('input')
+    const epoch = new Date(0)
+    const day = [epoch.getFullYear(), epoch.getMonth() + 1, epoch.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+    assert.equal(date.value, day)
+    assert.equal(time.value, '13:15:00')
+    assert.equal(formatted.value, '16:20')
+    time.click()
+    await nextTick()
+    input(time, '02:04:06')
+    await nextTick()
+    time.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))
+    await until(() => state.time === new Date(2024, 3, 8, 2, 4, 6).getTime())
+    formatted.click()
+    await nextTick()
+    input(formatted, '20:45')
+    await nextTick()
+    formatted.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))
+    await until(() => state.formatted === '204500')
+    for (const clear of view.root.querySelectorAll('.arco-picker-clear-icon')) clear.click()
+    await until(() => state.time === null && state.date === null && state.formatted === null)
+})
+
+test('Arco 实例卸载只关闭自己的消息', async t => {
+    const first = mount(arco, () => h('div'))
+    const second = mount(arco, () => h('div'))
+    t.after(second.unmount)
+    const messages = () => [...document.querySelectorAll(arco.toast)].map(el => el.textContent)
+    try {
+        first.ako.ui.message.success('第一个实例')
+        second.ako.ui.message.error('第二个实例')
+        await until(() => messages().includes('第一个实例') && messages().includes('第二个实例'))
+    } finally {
+        first.unmount()
+    }
+    await until(() => !messages().includes('第一个实例'))
+    assert.ok(messages().includes('第二个实例'))
+})
 
 test('自定义 Input 创建函数接收字段 v-model、属性和插槽', async t => {
     const ui = core.defineAkoUi({...antDesignVueUi, Input: {render(props, slots) {

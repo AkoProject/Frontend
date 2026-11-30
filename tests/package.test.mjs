@@ -17,9 +17,11 @@ const element = '@ako-dev/ako-element'
 const antdv = '@ako-dev/ako-antdv'
 const naive = '@ako-dev/ako-naive'
 const tdesign = '@ako-dev/ako-tdesign'
+const arco = '@ako-dev/ako-arco'
 const uiDeps = new Map([
     [element, ['element-plus', '@element-plus/icons-vue']], [antdv, ['ant-design-vue', '@ant-design/icons-vue']],
-    [naive, ['naive-ui', '@vicons/ionicons5']], [tdesign, ['tdesign-vue-next', 'tdesign-icons-vue-next']]
+    [naive, ['naive-ui', '@vicons/ionicons5']], [tdesign, ['tdesign-vue-next', 'tdesign-icons-vue-next']],
+    [arco, ['@arco-design/web-vue']]
 ])
 
 test('每个发布工作区都可以从独立消费项目导入', async t => {
@@ -89,6 +91,7 @@ export const app = createApp(AkoApp, {ako}).use(ako)`
             if (name === antdv) assert.match(css, /\.ako-ant-table/)
             if (name === naive) assert.match(css, /\.ako-naive-table/)
             if (name === tdesign) assert.match(css, /\.ako-tdesign-table/)
+            if (name === arco) assert.match(css, /\.ako-arco-table/)
             assert.equal(createRequire(entry).resolve(name), realpathSync(join(modules, name, 'dist/index.cjs')))
         })
     }
@@ -98,11 +101,12 @@ test('浏览器脚本入口复用同一个 Ako 核心', () => {
     const browser = createContext({
         Vue: require('vue'), axios: require('axios'), dayjs: require('dayjs'),
         ElementPlus: require('element-plus/dist/index.full.js'), ElementPlusIconsVue: require('@element-plus/icons-vue'),
-        antd: require('ant-design-vue'), naive: require('naive-ui'), TDesign: require('tdesign-vue-next')
+        antd: require('ant-design-vue'), naive: require('naive-ui'), TDesign: require('tdesign-vue-next'),
+        ArcoVue: require('@arco-design/web-vue')
     })
     for (const name of [core, ...uiDeps.keys()])
         runInContext(readFileSync(require.resolve(name + '/dist/ako.umd.js'), 'utf8'), browser)
-    for (const kit of [browser.ako, browser.akoAntdv, browser.akoNaive, browser.akoTdesign]) {
+    for (const kit of [browser.ako, browser.akoAntdv, browser.akoNaive, browser.akoTdesign, browser.akoArco]) {
         assert.equal(kit.AkoSymbol, browser.akoVue.AkoSymbol)
         assert.ok(new kit.Ako() instanceof browser.akoVue.Ako)
     }
