@@ -1,0 +1,65 @@
+.ako-tdesign-layout > .t-layout__content {
+    min-width: 0;
+}
+
+.ako-tdesign-layout > .t-layout__content > .body,
+.ako-tdesign-layout .header > .tab,
+:where(.ako-tdesign-layout, .ako-tdesign-dialog) .bg-white.br4 > .pd10.hFull {
+    box-sizing: content-box;
+}
+
+.ako-menu .t-default-menu {
+    background: transparent;
+}
+
+.ako-login .ako-tdesign-form .t-input {
+    background: rgba(255, 255, 255, .1);
+}
+
+.ako-login .ako-tdesign-form .t-input__inner {
+    color: #fff;
+}
+
+.ako-tdesign-input-group {
+    display: inline-flex;
+}
+
+.ako-tdesign-input-group > .t-input__wrap {
+    flex: 1;
+    min-width: 0;
+}
+
+.searchPanel .ako-tdesign-form.t-form-inline .t-form__item {
+    margin-inline-end: 32px;
+    margin-block-end: 18px;
+}
+
+.searchPanel .btn > .t-button + .t-button,
+.ako-tdesign-form .t-form__controls-content > .t-button + .t-button {
+    margin-inline-start: 12px;
+}
+
+.ako-tdesign-table .ako-current-row > td {
+    background-color: var(--td-brand-color-light);
+}
+
+.ako-tdesign-pagination.t-pagination {
+    width: auto;
+}
+
+.ako-tdesign-messages {
+    top: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.ako-tdesign-dialog.t-dialog {
+    display: flex;
+    flex-direction: column;
+}
+
+.ako-tdesign-dialog > .t-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}

@@ -1,6 +1,6 @@
 # 组件库适配
 
-`@ako-dev/ako-vue` 提供 Ako 核心、共用视图和组件库接口。Element Plus 和 Ant Design Vue 各有一个工作区包，应用安装使用的适配包和 Vue 3 即可。适配包会引入核心、对应的组件库、图标和样式。
+`@ako-dev/ako-vue` 提供 Ako 核心、共用视图和组件库接口。Element Plus、Ant Design Vue、Naive UI 和 TDesign Vue Next 各有一个工作区包，应用安装使用的适配包和 Vue 3 即可。适配包会引入核心、对应的组件库、图标和样式。
 
 面板尺寸、筛选区和按钮的排版由 Ako 的共用视图决定。切换适配器时沿用这些设置，字段宽度继续使用模型中的配置。
 
@@ -30,9 +30,25 @@ import {Ako, AkoBootView} from "@ako-dev/ako-antdv";
 createApp(AkoBootView).use(new Ako(), {baseUrl: "/api/ako/"}).mount("#app")
 ```
 
+### Naive UI 和 TDesign Vue Next
+
+| 组件库 | 安装 | 默认适配对象 |
+| --- | --- | --- |
+| Naive UI | `yarn add @ako-dev/ako-naive vue@^3.5.13` | `naiveUi` |
+| TDesign Vue Next | `yarn add @ako-dev/ako-tdesign vue@^3.5.13` | `tdesignUi` |
+
+```ts
+import {createApp} from "vue";
+import {Ako, AkoBootView} from "@ako-dev/ako-naive";
+
+createApp(AkoBootView).use(new Ako(), {baseUrl: "/api/ako/"}).mount("#app")
+```
+
+使用 TDesign 时从 `@ako-dev/ako-tdesign` 导入同样的 `Ako` 和 `AkoBootView`。
+
 ### 替换控件
 
-适配包也导出 `elementPlusUi` 或 `antDesignVueUi`，可以通过 `AkoOptions.ui` 给每个实例选择实现。用 `defineAkoUi` 注册符合 Ako 接口的 Vue 组件，或提供返回 VNode 的 `render` 函数。函数接收当前属性、事件监听器和 Vue 插槽。
+适配包也导出 `elementPlusUi`、`antDesignVueUi`、`naiveUi` 或 `tdesignUi`，可以通过 `AkoOptions.ui` 给每个实例选择实现。用 `defineAkoUi` 注册符合 Ako 接口的 Vue 组件，或提供返回 VNode 的 `render` 函数。函数接收当前属性、事件监听器和 Vue 插槽。
 
 ```ts
 import {h} from "vue";
@@ -74,7 +90,7 @@ export const ui = defineAkoUi({
 
 `ako-vue` 在自己的 `package.json` 中设置了 `"akoBuild": {"generateExports": true}`。根脚本递归扫描包内的 `src/` 和 `view/`，把 TypeScript 源文件（`.ts`、`.tsx`）的命名导出和以文件名命名的 Vue 视图写入包根的 `index.ts`。扫描时跳过 `index.ts`、`.d.ts` 和 `src/` 内部使用的 Vue 组件。开发服务运行期间增删或重命名公开文件后，可以运行 `yarn generate`，把入口变更和源码一起提交。安装依赖、启动开发服务、类型检查和构建时也会自动同步。
 
-两个适配器的 `index.ts` 通过 `export * from "@ako-dev/ako-vue"` 转出核心 API，并显式导出各自的 UI 和预置该 UI 的 `Ako`。新适配器可以沿用这个入口写法。
+各适配器的 `index.ts` 通过 `export * from "@ako-dev/ako-vue"` 转出核心 API，并显式导出各自的 UI 和预置该 UI 的 `Ako`。新适配器可以沿用这个入口写法。
 
 `master` 的 CI 构建成功后执行 `yarn release`。发布沿运行时依赖、可选依赖和工作区内的 peer 依赖排序，构建还考虑开发依赖。私有工作区可以提供构建工具。发布预演和实际发布使用同一份计划，已发布且校验一致的 tarball 会跳过。
 
@@ -88,4 +104,4 @@ export const ui = defineAkoUi({
 
 从旧入口迁移时，将 `@ako-dev/ako` 换为 `@ako-dev/ako-element`，将 `@ako-dev/ako/core` 换为 `@ako-dev/ako-vue`。原来的 `/element-plus` 和 `/ant-design-vue` 子入口分别对应两个适配包。只使用核心和自定义适配器时，显式引入 `@ako-dev/ako-vue/style.css`。
 
-直接使用浏览器脚本时，先加载 Vue、Axios、Day.js 和核心包的 `dist/ako.umd.js`，再加载对应组件库的浏览器依赖和适配包的 `dist/ako.umd.js`。三个包的全局变量分别为 `akoVue`、`ako`（Element）和 `akoAntdv`。通过 `<link>` 加载核心包的 `dist/style.css`、适配包的 `style.css` 以及组件库所需的样式。
+直接使用浏览器脚本时，先加载 Vue、Axios、Day.js 和核心包的 `dist/ako.umd.js`，再加载对应组件库的浏览器依赖和适配包的 `dist/ako.umd.js`。核心包的全局变量为 `akoVue`，四个适配包分别为 `ako`（Element）、`akoAntdv`、`akoNaive` 和 `akoTdesign`。Naive UI 和 TDesign Vue Next 的浏览器包分别提供 `naive` 和 `TDesign`。通过 `<link>` 加载核心包的 `dist/style.css`、适配包的 `style.css` 以及组件库所需的样式。TDesign Vue Next 使用 `tdesign-vue-next/dist/tdesign.css`。

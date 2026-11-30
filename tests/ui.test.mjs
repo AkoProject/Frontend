@@ -26,12 +26,17 @@ const bundle = await build({
     }}
 })
 window.eval(bundle[0].output.find(it => it.type === 'chunk').code + '\nwindow.AkoTest = AkoTest')
-const {vue, core, Ako, AntAko, antDesignVueUi, http} = window.AkoTest
+const {vue, core, Ako, AntAko, NaiveAko, TDesignAko, antDesignVueUi, http} = window.AkoTest
 const {createApp, defineComponent, h, inject, nextTick, reactive, shallowRef} = vue
 const kits = [
-    {name: 'Element Plus', create: () => new Ako(), toast: '.el-message__content', sort: '.caret-wrapper', close: '.el-dialog__headerbtn'},
+    {name: 'Element Plus', create: () => new Ako(), toast: '.el-message__content', sort: '.caret-wrapper', close: '.el-dialog__headerbtn',
+        confirm: '.el-popconfirm .el-button--primary', next: '.btn-next'},
     {name: 'Ant Design Vue', create: () => new AntAko(), toast: '.ant-message-notice-content',
-        sort: '.ant-table-column-sorters', close: '.ant-modal-close'}
+        sort: '.ant-table-column-sorters', close: '.ant-modal-close', confirm: '.ant-popconfirm .ant-btn-primary', next: '.ant-pagination-next button'},
+    {name: 'Naive UI', create: () => new NaiveAko(), toast: '.n-message__content', sort: '.n-data-table-th--sortable', orders: ['desc', 'asc', undefined],
+        close: '.n-card-header__close', confirm: '.n-popconfirm__panel .n-button--primary-type', next: '.n-pagination-item--button'},
+    {name: 'TDesign', create: () => new TDesignAko(), toast: '.t-message', sort: '.t-table-sort-asc', sortDesc: '.t-table-sort-desc',
+        close: '.t-dialog__close', confirm: '.t-popconfirm__buttons .t-button--theme-primary', next: '.t-pagination__btn-next'}
 ]
 
 async function until(check) {
@@ -117,14 +122,14 @@ for (const kit of kits) {
         assert.equal(gap.nextElementSibling.style.height, 'calc(100% - 170px)')
         const nameCell = [...root.querySelectorAll('tbody td')].find(it => it.textContent.trim() === '乙')
         nameCell.click()
-        nameCell.closest('tr').querySelector('input[type=checkbox]').click()
+        nameCell.closest('tr').querySelector('input[type=checkbox], [role=checkbox]').click()
         await nextTick()
         button(root, '应用选择').click()
         await until(() => selections.length === 1)
         assert.equal(selections[0].single, 11)
         assert.deepEqual([...selections[0].multi], [11])
         button(root, '确认执行').click()
-        const confirmButton = () => document.querySelector('.el-popconfirm .el-button--primary, .ant-popconfirm .ant-btn-primary')
+        const confirmButton = () => document.querySelector(kit.confirm)
         await until(confirmButton)
         assert.equal(confirmations.length, 0)
         confirmButton().click()
@@ -133,12 +138,12 @@ for (const kit of kits) {
         await nextTick()
         button(root, '查询').click()
         await until(() => queries.at(-1).params.name === '查询值')
-        for (const order of ['asc', 'desc', undefined]) {
+        for (const order of kit.orders ?? ['asc', 'desc', undefined]) {
             const before = queries.length
-            root.querySelector('thead ' + kit.sort).click()
+            root.querySelector('thead ' + (order === 'asc' ? kit.sort : kit.sortDesc ?? kit.sort)).click()
             await until(() => queries.length > before && queries.at(-1).sort.name === order)
         }
-        root.querySelector('.btn-next, .ant-pagination-next button').click()
+        Array.from(root.querySelectorAll(kit.next)).at(-1).click()
         await until(() => queries.at(-1).page === 2)
         assert.equal(queries.at(-1).size, 20)
 
@@ -178,7 +183,7 @@ for (const kit of kits) {
         ], {api: () => ({model: {page: async () => ({total: 1, information: {}, entities: [{id: 19, name: '小明'}]})}})})
         t.after(view.unmount)
         view.ako.models = [student]
-        await until(() => view.root.textContent.includes('启用'))
+        await until(() => view.root.textContent.includes('启用') || Array.from(view.root.querySelectorAll('input')).some(it => it.value === '启用'))
         assert.ok([...view.root.querySelectorAll('input')].some(it => it.value === '2024-04-08'))
         assert.ok([...view.root.querySelectorAll('input')].some(it => it.value === '13:15:00'))
         view.root.querySelector('.mapping-picker button').click()
@@ -192,20 +197,29 @@ for (const kit of kits) {
 
     test(kit.name + ' 表单回调、异步校验与消息', async t => {
         const form = shallowRef(), data = reactive({name: '重复'})
-        const rules = [{trigger: 'blur', async check(value) {
-            await Promise.resolve()
-            if (value === '重复') throw Error('姓名已使用')
-        }}]
+        const rules = [
+            {required: true, message: '请输入姓名'}, {min: 2, max: 4, message: '长度应为 2 到 4'},
+            {trigger: 'blur', async check(value) {
+                await Promise.resolve()
+                if (value === '重复') throw Error('姓名已使用')
+            }}
+        ]
         const view = mount(kit, () => h(core.AkoCustomComponentForm, {ref: form, model: data}, {
             default: () => h(core.AkoCustomComponentFormItem, {prop: 'name', rules}, {default: () =>
                 h(core.AkoCustomComponentInput, {modelValue: data.name, 'onUpdate:modelValue': v => data.name = v})})
         }))
         t.after(view.unmount)
         await assert.rejects(form.value.validate(), error =>
-            error instanceof core.AkoValidationError && error.fields.name[0] === '姓名已使用')
+            error instanceof core.AkoValidationError && error.fields.name.length === 1 && error.fields.name[0] === '姓名已使用')
         const results = []
         assert.equal(await form.value.validate((ok, fields) => results.push([ok, fields.name[0]])), false)
         assert.deepEqual(results, [[false, '姓名已使用']])
+        for (const value of ['a', 'abcde']) {
+            data.name = value
+            await nextTick()
+            await assert.rejects(form.value.validate(), error =>
+                error instanceof core.AkoValidationError && error.fields.name[0] === '长度应为 2 到 4')
+        }
         data.name = '可用'
         await nextTick()
         assert.equal(await form.value.validate(), true)
@@ -253,6 +267,33 @@ test('Ant 表格保留固定列宽和数据列最小宽度', async t => {
     text.dispatchEvent(new window.MouseEvent('mouseenter'))
     assert.equal(text.title, row.name)
 })
+
+for (const kit of kits.slice(2)) {
+    test(kit.name + ' 按自定义行键回传原始行，翻页后清理选择', async t => {
+        const first = {identifier: {key: 'first'}, name: '第一页'}
+        const data = shallowRef([first])
+        let current, checked
+        const view = mount(kit, () => h(core.AkoCustomComponentTable, {
+            data: data.value, rowKey: row => row.identifier.key,
+            onCurrentChange: row => current = row, onSelectionChange: rows => checked = rows
+        }, {default: () => [
+            h(core.AkoCustomComponentTableColumn, {type: 'selection', width: '55'}),
+            h(core.AkoCustomComponentTableColumn, {prop: 'name', fixed: 'right', minWidth: 110},
+                {default: ({row, $index}) => row.name + '-' + $index})
+        ]}))
+        t.after(view.unmount)
+        await until(() => view.root.querySelector('tbody')?.textContent.includes('第一页-0'))
+        const row = view.root.querySelector('tbody tr')
+        row.querySelector('td:last-child').click()
+        row.querySelector('input[type=checkbox], [role=checkbox]').click()
+        assert.equal(vue.toRaw(current), first)
+        assert.equal(vue.toRaw(checked[0]), first)
+        data.value = [{identifier: {key: 'next'}, name: '第二页'}]
+        await until(() => view.root.querySelector('tbody')?.textContent.includes('第二页-0'))
+        assert.equal(current, null)
+        assert.equal(checked.length, 0)
+    })
+}
 
 test('自定义 Input 创建函数接收字段 v-model、属性和插槽', async t => {
     const ui = core.defineAkoUi({...antDesignVueUi, Input: {render(props, slots) {

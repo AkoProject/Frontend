@@ -1,0 +1,46 @@
+.ako-naive-layout .n-layout-content,
+.ako-naive-layout .n-layout-scroll-container {
+    min-width: 0;
+}
+
+.ako-naive-layout .n-layout-content > .n-layout-scroll-container > .body,
+.ako-naive-layout .header > .tab,
+:where(.ako-naive-layout, .ako-naive-dialog) .bg-white.br4 > .pd10.hFull {
+    box-sizing: content-box;
+}
+
+.ako-login .ako-naive-form .n-input {
+    --n-color: rgba(255, 255, 255, .1) !important;
+    --n-text-color: #fff !important;
+}
+
+.searchPanel .ako-naive-form.n-form--inline {
+    flex-wrap: wrap;
+    column-gap: 32px;
+}
+
+.searchPanel .ako-naive-form.n-form--inline .n-form-item {
+    margin-inline-end: 0;
+}
+
+.searchPanel .ako-naive-form .n-form-item-feedback-wrapper {
+    min-height: 16px;
+}
+
+.searchPanel .btn > .n-button + .n-button,
+.ako-naive-form .n-form-item-blank > .n-button + .n-button {
+    margin-inline-start: 12px;
+}
+
+.ako-naive-table .ako-current-row > td {
+    background-color: var(--n-td-color-hover);
+}
+
+.ako-naive-dialog.n-card {
+    width: 50%;
+}
+
+.ako-naive-dialog > .n-card__content {
+    min-height: 0;
+    overflow: auto;
+}

@@ -1,0 +1,38 @@
+{
+    "name": "@ako-dev/ako-tdesign",
+    "version": "0.0.1-DEV15",
+    "description": "Ako 的 TDesign Vue Next 适配",
+    "author": "IceCreamQAQ",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "akoBuild": {
+        "umdGlobals": {
+            "tdesign-vue-next": "TDesign"
+        }
+    },
+    "files": [
+        "dist",
+        "style.css"
+    ],
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.js",
+    "types": "./dist/types/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/types/index.d.ts",
+            "import": "./dist/index.js",
+            "require": "./dist/index.cjs"
+        },
+        "./style.css": "./style.css",
+        "./dist/*": "./dist/*"
+    },
+    "dependencies": {
+        "@ako-dev/ako-vue": "0.0.1-DEV15",
+        "dayjs": "^1.11.13",
+        "tdesign-icons-vue-next": "^0.4.11",
+        "tdesign-vue-next": "^1.20.11"
+    },
+    "peerDependencies": {
+        "vue": "^3.5.13"
+    }
+}

@@ -15,9 +15,12 @@ const require = createRequire(import.meta.url)
 const core = '@ako-dev/ako-vue'
 const element = '@ako-dev/ako-element'
 const antdv = '@ako-dev/ako-antdv'
-const elementDeps = ['element-plus', '@element-plus/icons-vue']
-const antDeps = ['ant-design-vue', '@ant-design/icons-vue']
-const excludedUiDeps = new Map([[core, [...elementDeps, ...antDeps]], [element, antDeps], [antdv, elementDeps]])
+const naive = '@ako-dev/ako-naive'
+const tdesign = '@ako-dev/ako-tdesign'
+const uiDeps = new Map([
+    [element, ['element-plus', '@element-plus/icons-vue']], [antdv, ['ant-design-vue', '@ant-design/icons-vue']],
+    [naive, ['naive-ui', '@vicons/ionicons5']], [tdesign, ['tdesign-vue-next', 'tdesign-icons-vue-next']]
+])
 
 test('每个发布工作区都可以从独立消费项目导入', async t => {
     const workspaces = readWorkspaces()
@@ -57,7 +60,7 @@ test('每个发布工作区都可以从独立消费项目导入', async t => {
                 assert.ok(existsSync(join(dest, 'dist/LICENSE')))
                 assert.ok(existsSync(join(dest, 'dist/ako.umd.js')))
             }
-            const forbidden = excludedUiDeps.get(name) ?? []
+            const forbidden = [...uiDeps].filter(([kit]) => kit !== name && (name === core || uiDeps.has(name))).flatMap(([, deps]) => deps)
             for (const dep of forbidden) assert.equal(existsSync(join(modules, dep)), false, dep)
 
             writeFileSync(join(dir, 'package.json'), JSON.stringify({name: 'ako-consumer', private: true, type: 'module'}))
@@ -67,7 +70,7 @@ test('每个发布工作区都可以从独立消费项目导入', async t => {
             const entry = join(dir, 'entry.ts')
             let source = `export * from '${name}'`
             if (name === core) source = `import '${core}/style.css'; export {Ako, AkoEntityTablePanel} from '${core}'`
-            if (name === element || name === antdv) source = `import {createApp} from 'vue'
+            if (uiDeps.has(name)) source = `import {createApp} from 'vue'
 import {Ako, AkoApp} from '${name}'
 const ako = new Ako()
 export const app = createApp(AkoApp, {ako}).use(ako)`
@@ -80,10 +83,12 @@ export const app = createApp(AkoApp, {ako}).use(ako)`
             const resolved = result.output.flatMap(chunk => Object.keys(chunk.modules ?? {}))
             for (const dep of forbidden) assert.ok(resolved.every(id => !id.includes('/' + dep + '/')), dep)
             const css = result.output.filter(file => file.fileName.endsWith('.css')).map(file => file.source).join('\n')
-            if (excludedUiDeps.has(name)) assert.match(css, /\.searchPanel\[/)
+            if (name === core || uiDeps.has(name)) assert.match(css, /\.searchPanel\[/)
             if (name === core) assert.doesNotMatch(css, /\.el-|\.ant-/)
             if (name === element) assert.match(css, /\.ako-menu \.el-/)
             if (name === antdv) assert.match(css, /\.ako-ant-table/)
+            if (name === naive) assert.match(css, /\.ako-naive-table/)
+            if (name === tdesign) assert.match(css, /\.ako-tdesign-table/)
             assert.equal(createRequire(entry).resolve(name), realpathSync(join(modules, name, 'dist/index.cjs')))
         })
     }
@@ -93,11 +98,11 @@ test('浏览器脚本入口复用同一个 Ako 核心', () => {
     const browser = createContext({
         Vue: require('vue'), axios: require('axios'), dayjs: require('dayjs'),
         ElementPlus: require('element-plus/dist/index.full.js'), ElementPlusIconsVue: require('@element-plus/icons-vue'),
-        antd: require('ant-design-vue')
+        antd: require('ant-design-vue'), naive: require('naive-ui'), TDesign: require('tdesign-vue-next')
     })
-    for (const name of [core, element, antdv])
+    for (const name of [core, ...uiDeps.keys()])
         runInContext(readFileSync(require.resolve(name + '/dist/ako.umd.js'), 'utf8'), browser)
-    for (const kit of [browser.ako, browser.akoAntdv]) {
+    for (const kit of [browser.ako, browser.akoAntdv, browser.akoNaive, browser.akoTdesign]) {
         assert.equal(kit.AkoSymbol, browser.akoVue.AkoSymbol)
         assert.ok(new kit.Ako() instanceof browser.akoVue.Ako)
     }
