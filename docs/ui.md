@@ -105,7 +105,7 @@ CNB 在 `master` 构建成功后执行 `yarn release`，目标是 `IceCream/npm`
 
 **首次在 npm 创建包并授权**
 
-1. 将 workflow 合入 GitHub 默认分支。手动运行一次，只打包，下载并解压制品。使用有权在 `@ako-dev` 下创建公开包的 npm 维护者账号，开启 2FA。本地命令可使用与流水线相同的 Node 24.23.0 和 npm 11.21.3。
+1. 将 workflow 合入 GitHub 默认分支。手动运行一次，只打包，下载并解压制品。使用有权在 `@ako-dev` 下创建公开包的 npm 维护者账号，开启 2FA。本地暂存通过 `npm exec` 使用固定的 npm 11.21.3，首次使用时下载到 npm 缓存，并沿用维护者现有的 npm 登录配置。Node 23.11.0 搭配 npm 10 也可以直接运行下一步。
 2. 对于首次创建的包，在项目根目录运行下面的命令。然后在 npmjs 的 **Staged Packages** 核对版本和标签，先批准核心包，再批准适配器。暂存中断时，先批准已提交的条目，再用同一份制品重试。[npm 首次暂存发布说明](https://github.blog/changelog/2026-10-02-npm-staged-publishing-now-supports-creating-new-packages/)
 
    ```sh
@@ -127,7 +127,7 @@ CNB 在 `master` 构建成功后执行 `yarn release`，目标是 `IceCream/npm`
 
    ```sh
    for name in $(node -p "require('./release.json').map(pkg => pkg.name).join(' ')"); do
-       npm trust github "$name" --repo AkoProject/Frontend --file publish-npm.yml --allow-publish --yes --registry=https://registry.npmjs.org || break
+       npm exec --yes --ignore-scripts --registry=https://registry.npmjs.org --package=npm@11.21.3 -- npm trust github "$name" --repo AkoProject/Frontend --file publish-npm.yml --allow-publish --yes --registry=https://registry.npmjs.org || break
    done
    ```
 

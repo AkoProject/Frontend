@@ -47,8 +47,11 @@ export async function upload(mode, dir) {
     }
     if (pending.length && mode === 'publish' && !(process.env.ACTIONS_ID_TOKEN_REQUEST_URL && process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN))
         throw new Error('直接发布需要 GitHub Actions 的 id-token: write，首次建包请使用 stage')
+    // 暂存发生在维护者本机，npm exec 从缓存运行与发布机一致的 CLI。
+    const command = mode === 'stage'
+        ? ['exec', '--yes', '--ignore-scripts', '--registry', registry, '--package=npm@11.21.3', '--', 'npm', 'stage', 'publish']
+        : ['publish']
     for (const pkg of pending) {
-        const command = mode === 'stage' ? ['stage', 'publish'] : ['publish']
         // 同时指定 scope 的 registry，以免维护者本地的私服配置覆盖公共 registry。
         const scope = pkg.name.startsWith('@') ? ['--' + pkg.name.split('/')[0] + ':registry=' + registry] : []
         const result = childProcess.spawnSync('npm', [...command, join(dir, pkg.filename), '--registry', registry, ...scope,

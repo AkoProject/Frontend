@@ -50,10 +50,12 @@ test('npmjs 首次暂存和 OIDC 发布都使用清单内的 tarball，部分成
     t.mock.method(childProcess, 'spawnSync', (cmd, args, options) => {
         const pkg = plan.find(it => args.includes(join(dir, it.filename)))
         assert.ok(pkg)
-        const staging = args[0] === 'stage'
+        const staging = args[0] === 'exec'
         assert.equal(cmd, 'npm')
         assert.equal(options.cwd, dir)
-        assert.deepEqual(args, [...(staging ? ['stage'] : []), 'publish', join(dir, pkg.filename), '--registry',
+        const prefix = staging ? ['exec', '--yes', '--ignore-scripts', '--registry', 'https://registry.npmjs.org',
+            '--package=npm@11.21.3', '--', 'npm', 'stage'] : []
+        assert.deepEqual(args, [...prefix, 'publish', join(dir, pkg.filename), '--registry',
             'https://registry.npmjs.org', '--@test:registry=https://registry.npmjs.org', '--access', 'public', '--tag', 'latest', '--ignore-scripts'])
         calls.push(pkg.name)
         if (staging) return {status: 0}
