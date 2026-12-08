@@ -89,12 +89,49 @@ export const ui = defineAkoUi({
 | `yarn build --dry-run` | 查看构建顺序 |
 | `yarn test` | 构建并运行工作区、发布包和 UI 回归测试 |
 | `yarn release --dry-run` | 本地打包并验证待发布文件，打印发布顺序，也可以传入目标包名 |
+| `yarn npmjs pack <目录>` | 将已构建的公开工作区打成 npmjs tarball，并生成有序的 `release.json` |
 
 `ako-vue` 在自己的 `package.json` 中设置了 `"akoBuild": {"generateExports": true}`。根脚本递归扫描包内的 `src/` 和 `view/`，把 TypeScript 源文件（`.ts`、`.tsx`）的命名导出和以文件名命名的 Vue 视图写入包根的 `index.ts`。扫描时跳过 `index.ts`、`.d.ts` 和 `src/` 内部使用的 Vue 组件。开发服务运行期间增删或重命名公开文件后，可以运行 `yarn generate`，把入口变更和源码一起提交。安装依赖、启动开发服务、类型检查和构建时也会自动同步。
 
 各适配器的 `index.ts` 通过 `export * from "@ako-dev/ako-vue"` 转出核心 API，并显式导出各自的 UI 和预置该 UI 的 `Ako`。新适配器可以沿用这个入口写法。
 
-`master` 的 CI 构建成功后执行 `yarn release`。发布沿运行时依赖、可选依赖和工作区内的 peer 依赖排序，构建还考虑开发依赖。私有工作区可以提供构建工具。发布预演和实际发布使用同一份计划，已发布且校验一致的 tarball 会跳过。
+CNB 在 `master` 构建成功后执行 `yarn release`，目标是 `IceCream/npm` 制品库。发布沿运行时依赖、可选依赖和工作区内的 peer 依赖排序，构建还考虑开发依赖。
+
+### GitHub Actions 发布到 npmjs
+
+`publish-npm.yml` 在推送 `v*` 标签时发布，也可以在 Actions 的 **Publish to npmjs** 中手动运行。手动运行默认只打包，勾选 `publish` 才上传。版本取自各工作区的 `package.json`，公开发布使用 `latest` 标签，包括现有的 `-DEV` 版本。
+
+构建 job 使用冻结的 Yarn 锁文件运行 `yarn test`，按工作区依赖顺序生成 `npmjs-packages-<运行次数>` 制品。每个 tarball 的包清单自动带上根 `package.json` 的仓库地址和该工作区的相对目录。发布 job 下载本次构建的制品，核对 SHA-512，通过 GitHub OIDC 逐包上传。同版本同内容会跳过，同版本不同内容会在上传前报错。部分发布成功后，可以在 Actions 重跑失败的 job。
+
+**首次在 npm 创建包并授权**
+
+1. 将 workflow 合入 GitHub 默认分支。手动运行一次，只打包，下载并解压制品。使用有权在 `@ako-dev` 下创建公开包的 npm 维护者账号，开启 2FA。本地命令可使用与流水线相同的 Node 24.23.0 和 npm 11.21.3。
+2. 对于首次创建的包，在项目根目录运行下面的命令。然后在 npmjs 的 **Staged Packages** 核对版本和标签，先批准核心包，再批准适配器。暂存中断时，先批准已提交的条目，再用同一份制品重试。[npm 首次暂存发布说明](https://github.blog/changelog/2026-10-02-npm-staged-publishing-now-supports-creating-new-packages/)
+
+   ```sh
+   npm login --registry=https://registry.npmjs.org
+   yarn npmjs stage /path/to/unpacked-artifact
+   ```
+
+3. 准备好每个包的首个 **OIDC 新版本** 后，在该包的 **Settings → Trusted Publisher → GitHub Actions** 中填入以下值。每个新包各授权一次，六个包共用同一文件。也可以用新版 npm 的 `npm trust github` 批量设置。[npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) · [npm trust 命令](https://docs.npmjs.com/cli/v11/commands/npm-trust/)
+
+   | npm 设置 | 值 |
+   | --- | --- |
+   | Organization or user | `AkoProject` |
+   | Repository | `Frontend` |
+   | Workflow filename | `publish-npm.yml` |
+   | Environment | 留空 |
+   | Allowed actions | 勾选 **Allow npm publish** |
+
+   用 CLI 时，可以在解压后的制品目录一次遍历这些包，并在 npm 提示时完成 2FA。
+
+   ```sh
+   for name in $(node -p "require('./release.json').map(pkg => pkg.name).join(' ')"); do
+       npm trust github "$name" --repo AkoProject/Frontend --file publish-npm.yml --allow-publish --yes --registry=https://registry.npmjs.org || break
+   done
+   ```
+
+4. 在建立绑定后的 **2 天内**，推送版本标签或手动勾选 `publish`，让每个新绑定完成一次实际 OIDC 发布。第二步批准的版本已占用，重跑同版本只会跳过。若计划让 `0.0.1-DEV15` 本身走 OIDC，可先用一个更早的实际版本完成建包，再通过流水线发布 DEV15。常规发版只需更新有变更的包版本及相应仓内依赖，然后触发同一 workflow。GitHub 使用 job 的 `id-token: write` 获取短期凭据，无需配置 `NPM_TOKEN`。[npm 绑定验证时限](https://docs.npmjs.com/trusted-publishers/#managing-trusted-publisher-configurations)
 
 ### 增加适配器
 

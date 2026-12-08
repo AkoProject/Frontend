@@ -7,5 +7,7 @@ master:
           script: yarn install --frozen-lockfile
         - name: build
           script: yarn build
-        - name: publish
-          script: yarn release
+        - name: publish to CNB
+          script: |
+            export npm_config_registry=https://npm.cnb.cool/IceCream/npm/-/packages/
+            YARN_REGISTRY="$npm_config_registry" yarn release

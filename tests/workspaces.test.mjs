@@ -12,7 +12,8 @@ function fixture(t) {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'ako-workspaces-')))
     t.after(() => rmSync(root, {recursive: true, force: true}))
     writeFileSync(join(root, 'package.json'), JSON.stringify({
-        name: 'workspace-test', private: true, type: 'module', workspaces: {packages: ['lib/*', 'adapters/*/*', 'tools/*']}
+        name: 'workspace-test', private: true, type: 'module', workspaces: {packages: ['lib/*', 'adapters/*/*', 'tools/*']},
+        repository: {type: 'git', url: 'git+https://github.com/example/workspace-test.git'}
     }))
     return root
 }
@@ -131,4 +132,13 @@ test('新增适配器只加清单和源码即可联调、定向构建、按序�
     }
     assert.equal(browser.aNewKit.value, 'ok-middle-kit')
     assert.deepEqual(run('scripts/publish.mjs', '--dry-run', '@test/a.new-kit').trim().split('\n'), order.map(name => name + '@1.0.0'))
+
+    const unusedManifest = join(unused, 'package.json')
+    writeFileSync(unusedManifest, JSON.stringify({...JSON.parse(readFileSync(unusedManifest, 'utf8')), private: true}))
+    const output = join(root, 'artifacts')
+    run('scripts/npmjs.mjs', 'pack', output)
+    const plan = JSON.parse(readFileSync(join(output, 'release.json'), 'utf8'))
+    assert.deepEqual(plan.map(pkg => pkg.name), order)
+    const manifest = JSON.parse(execFileSync('tar', ['-xOzf', join(output, plan.at(-1).filename), 'package/package.json'], {encoding: 'utf8'}))
+    assert.equal(manifest.repository.directory, 'adapters/new/different-directory')
 })

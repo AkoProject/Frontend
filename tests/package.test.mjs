@@ -3,7 +3,7 @@ import {execFileSync} from "node:child_process";
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {tmpdir} from "node:os";
-import {dirname, join} from "node:path";
+import {dirname, join, relative, sep} from "node:path";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {createContext, runInContext} from "node:vm";
@@ -29,10 +29,11 @@ test('每个发布工作区都可以从独立消费项目导入', async t => {
     const published = orderedPackages(workspaces, [], 'publish')
     const temp = mkdtempSync(join(tmpdir(), 'ako-packages-'))
     t.after(() => rmSync(temp, {recursive: true, force: true}))
-    const packed = JSON.parse(execFileSync('npm', [
-        'pack', '--json', '--ignore-scripts', '--pack-destination', temp, '--cache', join(temp, 'cache'), ...published.map(pkg => pkg.dir)
-    ], {cwd: root, encoding: 'utf8'}))
-    assert.deepEqual(packed.map(pkg => pkg.name).sort(), published.map(pkg => pkg.name).sort())
+    execFileSync(process.execPath, ['scripts/npmjs.mjs', 'pack', temp], {cwd: root})
+    const packed = JSON.parse(readFileSync(join(temp, 'release.json'), 'utf8'))
+    const {repository} = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    assert.deepEqual(packed.map(pkg => pkg.name), published.map(pkg => pkg.name))
+    for (const pkg of published) assert.deepEqual(JSON.parse(readFileSync(join(pkg.dir, 'package.json'), 'utf8')), pkg.manifest)
 
     for (const {name} of published) {
         await t.test(name, async () => {
@@ -45,6 +46,7 @@ test('每个发布工作区都可以从独立消费项目导入', async t => {
                 mkdirSync(dest, {recursive: true})
                 execFileSync('tar', ['-xzf', join(temp, pkg.filename), '-C', dest, '--strip-components=1'])
                 const manifest = JSON.parse(readFileSync(join(dest, 'package.json'), 'utf8'))
+                assert.deepEqual(manifest.repository, {...repository, directory: relative(root, workspace.dir).split(sep).join('/')})
                 const dependencies = Object.keys({...manifest.dependencies, ...manifest.peerDependencies})
                 assert.deepEqual(dependencies.filter(dep => workspaces.has(dep)).sort(), workspace.localRuntime)
                 const resolveFrom = createRequire(join(workspace.dir, 'package.json'))

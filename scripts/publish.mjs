@@ -1,8 +1,9 @@
-import {execFileSync, spawnSync} from "node:child_process";
+import {spawnSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {libraryFiles, orderedPackages, projectRoot, readWorkspaces} from "./workspaces.mjs";
+import {packWorkspaces} from "./pack.mjs";
+import {orderedPackages, readWorkspaces} from "./workspaces.mjs";
 
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
@@ -20,24 +21,8 @@ function alreadyPublished(pkg, cwd) {
     })
 }
 
-function exportedFiles(value) {
-    if (typeof value === 'string') return value.includes('*') ? [] : [value.replace(/^\.\//, '')]
-    return value ? Object.values(value).flatMap(exportedFiles) : []
-}
-
 try {
-    const packages = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temp, '--cache', join(temp, 'cache'), ...ordered.map(pkg => pkg.dir)], {
-        cwd: projectRoot, encoding: 'utf8'
-    }))
-    const release = ordered.map(workspace => {
-        const pkg = packages.find(it => it.name === workspace.name && it.version === workspace.manifest.version)
-        const files = new Set(pkg?.files.map(it => it.path))
-        const required = Object.values(libraryFiles).map(file => 'dist/' + file)
-        for (const entry of [...required, ...exportedFiles(workspace.manifest.exports)]) {
-            if (!files.has(entry)) throw new Error(workspace.name + ' 缺少发布文件 ' + entry + '，请先执行 yarn build')
-        }
-        return {pkg, cwd: workspace.dir}
-    })
+    const release = packWorkspaces(ordered, temp)
     for (const {pkg, cwd} of release) {
         if (dryRun) {
             console.log(pkg.id)

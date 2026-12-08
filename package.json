@@ -1,6 +1,10 @@
 {
     "name": "ako-monorepo",
     "private": true,
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/AkoProject/Frontend.git"
+    },
     "packageManager": "yarn@1.22.22",
     "type": "module",
     "workspaces": [
@@ -13,6 +17,7 @@
         "typecheck": "node scripts/build.mjs --typecheck",
         "build": "node scripts/build.mjs",
         "release": "node scripts/publish.mjs",
+        "npmjs": "node scripts/npmjs.mjs",
         "test": "yarn build && node --test tests/*.test.mjs"
     },
     "devDependencies": {
